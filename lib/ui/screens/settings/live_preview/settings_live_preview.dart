@@ -72,6 +72,7 @@ import '../../playback/osd_buttons.dart';
 import '../../setup/setup_wizard_previews.dart';
 import 'preview_calendar_repository.dart';
 import 'preview_row_options_home.dart';
+import '../../../widgets/app_brand_logo.dart';
 
 String settingsPreviewSceneName(
   AppLocalizations l10n,
@@ -1884,9 +1885,8 @@ class SettingsScreensaverPreview extends StatelessWidget {
     };
     Widget content({required bool movingLeft}) => switch (component) {
       ScreensaverComponent.none => const SizedBox.shrink(),
-      ScreensaverComponent.moonfinLogo => Image.asset(
-        'assets/images/logo_and_text.png',
-        fit: BoxFit.contain,
+      ScreensaverComponent.moonfinLogo => Center(
+        child: AppBrandLogo(height: 56 * scale),
       ),
       ScreensaverComponent.clock => ScreensaverClock(
         opacity: 1 - (dimming / 100) * 0.7,
