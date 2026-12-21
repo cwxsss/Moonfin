@@ -1,0 +1,87 @@
+name: Build & Release Windows EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release Tag Name (e.g. v3.2.0)'
+        required: false
+        default: 'v3.2.0'
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The 2026-12-07 Windows image dropped unzip from Git Bash, and flutter-action needs it.
+      - name: Install Inno Setup and unzip
+        shell: pwsh
+        run: choco install innosetup unzip -y --no-progress
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Find the runner's vcpkg and image versions
+        id: vcpkg
+        shell: pwsh
+        run: |
+          $commit = git -C $env:VCPKG_INSTALLATION_ROOT rev-parse HEAD
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+          "image=$env:ImageVersion" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\vcpkg\archives
+          key: vcpkg-${{ runner.os }}-${{ runner.arch }}-${{ steps.vcpkg.outputs.commit }}-${{ steps.vcpkg.outputs.image }}
+          restore-keys: vcpkg-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Build installer
+        shell: pwsh
+        run: .\build-windows.ps1
+
+      - name: Verify Windows artifact
+        shell: pwsh
+        run: |
+          $artifacts = Get-ChildItem -Path . -Filter "*Windows*_v*.exe" -File -ErrorAction SilentlyContinue
+          if (-not $artifacts -or $artifacts.Count -eq 0) {
+            throw "Windows build did not produce *Windows*_v*.exe"
+          }
+          Write-Host "Found Windows artifact(s):"
+          $artifacts | ForEach-Object { Write-Host "  - $($_.Name)" }
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: "*Windows*_v*.exe"
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.0') }}
+          files: "*Windows*_v*.exe"
+          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.0') }}
+          body: |
+            ## 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.0') }}
+            
+            ### ✨ 更新内容
+            - **同步上游 Moonfin Core v3.2.0**：集成全新首页/侧边栏/详情页布局、Windows 硬件解码默认开启、d3d11 渲染路径、关闭窗口防进程残留修复 (#2463)、鼠标滚轮平滑滚动、离线启动加速等全部 3.2.0 改进。
+            - **Windows 原生标题栏深色模式与按钮修复**：强制启用 `DWMWA_USE_IMMERSIVE_DARK_MODE`，修复浅色系统主题下标题栏变白、关闭按钮隐形问题。
+            - **视频播放界面顶部 OSD 窗口控制与右键菜单**：新增最小化/最大化/关闭按钮、右键上下文菜单及滚轮调节音量/Shift 或 Ctrl 滚轮快进快退。
+            - **侧边栏媒体库快速显隐与全站屏蔽**：支持右键/管理按钮快速显示隐藏媒体库，隐藏后同步屏蔽搜索、首页及大屏轮播。
+            - **配置备份还原与音频爆音修复**：支持偏好设置 JSON 导入导出，优化 mpv 音频缓冲与重采样参数消除爆音杂音。
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
