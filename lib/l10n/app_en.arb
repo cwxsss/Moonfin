@@ -1,6 +1,6 @@
 {
     "@@locale": "en",
-    "appTitle": "Moonfin",
+    "appTitle": "xcplay",
     "@appTitle": {
         "description": "The application title"
     },
@@ -334,7 +334,7 @@
     "@selectServer": {
         "description": "Button to navigate back to server selection"
     },
-    "appVersionFooter": "Moonfin version {version}",
+    "appVersionFooter": "xcplay version {version}",
     "@appVersionFooter": {
         "description": "App version shown in footer",
         "placeholders": {
@@ -408,7 +408,7 @@
     "@secureStorageUnavailable": {
         "description": "Dialog title when system keyring is inaccessible"
     },
-    "secureStorageUnavailableMessage": "Moonfin could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.",
+    "secureStorageUnavailableMessage": "xcplay could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.",
     "@secureStorageUnavailableMessage": {
         "description": "Explanation when secure storage is not available"
     },
@@ -1097,7 +1097,7 @@
             }
         }
     },
-    "exitApp": "Exit Moonfin?",
+    "exitApp": "Exit xcplay?",
     "@exitApp": {
         "description": "Title of exit confirmation dialog"
     },
@@ -3266,7 +3266,7 @@
     "@shortcutToggleFullscreen": {
         "description": "F11 and Alt+Enter anywhere, F in the player"
     },
-    "shortcutQuit": "Quit Moonfin",
+    "shortcutQuit": "Quit xcplay",
     "@shortcutQuit": {
         "description": "What Ctrl+Q does on desktop"
     },
@@ -6570,7 +6570,7 @@
     "@saveToDownloadsFolder": {
         "description": "Setting for saving to downloads folder"
     },
-    "downloadsVisibleToOtherApps": "Downloads/Moonfin — visible to other apps",
+    "downloadsVisibleToOtherApps": "Downloads/xcplay — visible to other apps",
     "@downloadsVisibleToOtherApps": {
         "description": "Description for downloads folder visibility"
     },
@@ -6606,7 +6606,7 @@
     "@saveToDownloadsFolderQuestion": {
         "description": "Dialog title for saving to downloads folder"
     },
-    "saveToDownloadsFolderDescription": "Downloaded media will be saved to Downloads/Moonfin on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.",
+    "saveToDownloadsFolderDescription": "Downloaded media will be saved to Downloads/xcplay on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.",
     "@saveToDownloadsFolderDescription": {
         "description": "Description for saving to downloads folder"
     },
@@ -6963,7 +6963,7 @@
     "@libraryVisibility": {
         "description": "Section title for library visibility"
     },
-    "libraryVisibilityDescription": "Toggle home page visibility per library. Restart Moonfin for changes to take effect.",
+    "libraryVisibilityDescription": "Toggle home page visibility per library. Restart xcplay for changes to take effect.",
     "@libraryVisibilityDescription": {
         "description": "Explanation shown on the library visibility settings screen"
     },
@@ -8285,7 +8285,7 @@
     "@sourceCode": {
         "description": "Link to source code"
     },
-    "sourceCodeUrl": "https://github.com/Moonfin-Client/Moonfin-Core",
+    "sourceCodeUrl": "https://github.com/cwxsss/Moonfin",
     "@sourceCodeUrl": {
         "description": "Displayed source code repository URL"
     },
@@ -8610,7 +8610,7 @@
     "@cancelRequest4k": {
         "description": "Button/dialog title to cancel a 4K media request"
     },
-    "playInMoonfin": "Play in Moonfin",
+    "playInMoonfin": "Play in xcplay",
     "@playInMoonfin": {
         "description": "Button to play available media in Moonfin"
     },
@@ -8713,7 +8713,7 @@
     "@removeFailedRequestError": {
         "description": "Snackbar when deleting a failed Silo request fails for a reason other than the request changing"
     },
-    "itemNotFoundInLibrary": "Item not found in your Moonfin library",
+    "itemNotFoundInLibrary": "Item not found in your xcplay library",
     "@itemNotFoundInLibrary": {
         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
     },
@@ -9898,7 +9898,7 @@
         }
     },
     "adminServerRebootInProgress": "Server reboot in progress",
-    "adminServerRebootMessage": "Server reboot in progress, please restart Moonfin",
+    "adminServerRebootMessage": "Server reboot in progress, please restart xcplay",
     "adminActiveSessions": "Active Sessions",
     "adminSessionsLoadFailed": "Failed to load sessions",
     "adminNoActiveSessions": "No active sessions",
@@ -12451,7 +12451,7 @@
     "settingsShowLibrariesButtonInNavigation": "Show the libraries button in the navigation bar",
     "settingsShowSeerrButtonInNavigation": "Show the Seerr button in the navigation bar",
     "settingsAlwaysExpandNavbarLabels": "Always show text labels in the top navigation bar",
-    "settingsLibraryVisibilitySubtitle": "Toggle home page visibility per library. Restart Moonfin for changes to take effect.",
+    "settingsLibraryVisibilitySubtitle": "Toggle home page visibility per library. Restart xcplay for changes to take effect.",
     "settingsMediaBarAndLocalPreviews": "Media Bar & Local Previews",
     "settingsVisualOverlays": "Visual Overlays",
     "settingsSeasonalSurprise": "Seasonal Surprise",
@@ -12543,15 +12543,15 @@
     "settingsJoinDiscord": "Join Discord",
     "settingsJoinDiscordSubtitle": "Chat with the community",
     "settingsJoinTheDiscord": "Join the Discord",
-    "settingsSupportMoonfin": "Support Moonfin",
+    "settingsSupportMoonfin": "Support xcplay",
     "settingsSupportMoonfinSubtitle": "Donate a coffee to the developer",
     "settingsLegal": "LEGAL",
     "settingsLicenses": "Licenses",
     "settingsOpenSourceLicenseNotices": "Open-source license notices",
     "settingsPrivacyPolicy": "Privacy Policy",
-    "settingsPrivacyPolicySubtitle": "How Moonfin handles your data",
+    "settingsPrivacyPolicySubtitle": "How xcplay handles your data",
     "settingsCheckForUpdates": "Check for Updates",
-    "settingsCheckForUpdatesSubtitle": "Check for the latest Moonfin release",
+    "settingsCheckForUpdatesSubtitle": "Check for the latest xcplay release",
     "settingsBoth": "Both",
     "@settingsBoth": {
         "description": "Option label to show both progress bar and countdown timer on media segment countdown overlay"
@@ -19755,11 +19755,11 @@
     "@remoteMediaNotificationSubtitle": {
         "description": "Subtitle for the remote playback notification toggle in General settings on Android mobile"
     },
-    "remoteActivityWatching": "Watching on Moonfin",
+    "remoteActivityWatching": "Watching on xcplay",
     "@remoteActivityWatching": {
         "description": "Line in the Android media notification that mirrors a video another device on the same account is playing. Moonfin is the app name"
     },
-    "remoteActivityListening": "Listening on Moonfin",
+    "remoteActivityListening": "Listening on xcplay",
     "@remoteActivityListening": {
         "description": "Line in the Android media notification that mirrors music or an audiobook another device on the same account is playing. Moonfin is the app name"
     },

@@ -10,7 +10,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'Moonfin';
+  String get appTitle => '小褚播放器';
 
   @override
   String get animeMarkerFiller => '原创剧情';
@@ -240,7 +240,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String appVersionFooter(String version) {
-    return 'Moonfin 版本 $version';
+    return '小褚播放器 版本 $version';
   }
 
   @override
@@ -292,7 +292,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get secureStorageUnavailableMessage =>
-      'Moonfin 无法访问系统密钥环。仍可继续登录，但在密钥环解锁前，安全令牌存储可能不可用。';
+      '小褚播放器 无法访问系统密钥环。仍可继续登录，但在密钥环解锁前，安全令牌存储可能不可用。';
 
   @override
   String get ok => '确定';
@@ -876,7 +876,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get exitApp => '退出 Moonfin？';
+  String get exitApp => '退出小褚播放器？';
 
   @override
   String get exitAppConfirmation => '确定要退出吗？';
@@ -2062,7 +2062,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shuffleAllMusic => '随机播放所有音乐';
 
   @override
-  String get carSignInPrompt => '在手机上登录 Moonfin';
+  String get carSignInPrompt => '在手机上登录 小褚播放器';
 
   @override
   String get carServerUnreachable => '无法连接到服务器';
@@ -2384,7 +2384,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shortcutToggleFullscreen => '开启或关闭全屏';
 
   @override
-  String get shortcutQuit => '退出 Moonfin';
+  String get shortcutQuit => '退出小褚播放器';
 
   @override
   String get shortcutPlayPause => '播放或暂停';
@@ -2552,7 +2552,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get bookReadingUnavailableMessage =>
-      '请在手机、平板电脑或电脑上的 Moonfin 中打开阅读。有声读物仍可在此播放。';
+      '请在手机、平板电脑或电脑上的 小褚播放器 中打开阅读。有声读物仍可在此播放。';
 
   @override
   String formatCannotRenderInApp(String extension) {
@@ -4821,7 +4821,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get saveToDownloadsFolder => '保存到下载文件夹';
 
   @override
-  String get downloadsVisibleToOtherApps => 'Downloads/Moonfin — 对其他应用可见';
+  String get downloadsVisibleToOtherApps => 'Downloads/xcplay — 对其他应用可见';
 
   @override
   String get dangerZone => '危险区域';
@@ -4850,7 +4850,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get saveToDownloadsFolderDescription =>
-      '下载的媒体将保存到你的设备上的 Downloads/Moonfin 中。这些文件将对其他应用可见，例如你的图库或音乐播放器。\n\n现有下载将保留在当前位置。';
+      '下载的媒体将保存到你的设备上的 Downloads/xcplay 中。这些文件将对其他应用可见，例如你的图库或音乐播放器。\n\n现有下载将保留在当前位置。';
 
   @override
   String get transcodingTimeRemainingUnavailable => '转码中：剩余时间未知';
@@ -5135,7 +5135,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get libraryVisibility => '媒体库可见性';
 
   @override
-  String get libraryVisibilityDescription => '切换每个媒体库的主页可见性。重启 Moonfin 以使更改生效。';
+  String get libraryVisibilityDescription => '切换每个媒体库的主页可见性。重启小褚播放器以使更改生效。';
 
   @override
   String get showInNavigation => '在导航中显示';
@@ -6160,7 +6160,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sourceCode => '源代码';
 
   @override
-  String get sourceCodeUrl => 'https://github.com/Moonfin-Client/Moonfin-Core';
+  String get sourceCodeUrl => 'https://github.com/cwxsss/Moonfin';
 
   @override
   String get checkForUpdatesNow => '立即检查更新';
@@ -6377,7 +6377,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancelRequest4k => '取消 4K 版本请求';
 
   @override
-  String get playInMoonfin => '在 Moonfin 中播放';
+  String get playInMoonfin => '在小褚播放器中播放';
 
   @override
   String get requestedByLabel => '请求者';
@@ -6443,7 +6443,7 @@ class AppLocalizationsZh extends AppLocalizations {
       'Couldn\'t remove the request. Try again.';
 
   @override
-  String get itemNotFoundInLibrary => '在你的 Moonfin 媒体库中未找到此媒体项';
+  String get itemNotFoundInLibrary => '在你的小褚播放器媒体库中未找到此媒体项';
 
   @override
   String get errorSearchingLibrary => '搜索媒体库时出错';
@@ -8402,7 +8402,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get adminServerRebootInProgress => '服务器正在重启';
 
   @override
-  String get adminServerRebootMessage => '服务器正在重启，请重启 Moonfin';
+  String get adminServerRebootMessage => '服务器正在重启，请重启小褚播放器';
 
   @override
   String get adminActiveSessions => '活跃会话';
@@ -12166,7 +12166,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
-      '切换每个媒体库的主页可见性。重启 Moonfin 以使更改生效。';
+      '切换每个媒体库的主页可见性。重启小褚播放器以使更改生效。';
 
   @override
   String get settingsMediaBarAndLocalPreviews => '媒体栏和本地预览';
@@ -12279,7 +12279,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsJoinTheDiscord => '加入 Discord';
 
   @override
-  String get settingsSupportMoonfin => '支持 Moonfin';
+  String get settingsSupportMoonfin => '支持小褚播放器';
 
   @override
   String get settingsSupportMoonfinSubtitle => '请开发者喝杯咖啡';
@@ -12297,13 +12297,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPrivacyPolicy => '隐私政策';
 
   @override
-  String get settingsPrivacyPolicySubtitle => 'Moonfin 如何处理你的数据';
+  String get settingsPrivacyPolicySubtitle => '小褚播放器 如何处理你的数据';
 
   @override
   String get settingsCheckForUpdates => '检查更新';
 
   @override
-  String get settingsCheckForUpdatesSubtitle => '检查最新的 Moonfin 版本';
+  String get settingsCheckForUpdatesSubtitle => '检查最新的小褚播放器版本';
 
   @override
   String get settingsBoth => '两者';
@@ -13430,7 +13430,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webDiagnostics => 'Web 诊断';
 
   @override
-  String get webDiagnosticsTitle => 'Moonfin Web 诊断';
+  String get webDiagnosticsTitle => '小褚播放器 Web 诊断';
 
   @override
   String get webDiagnosticsIntro => '使用此页面可以诊断浏览器连接问题（CORS、混合内容和发现设置）。';
@@ -13443,11 +13443,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFailureBody =>
-      'Moonfin 检测到一个 HTTPS 页面试图调用 HTTP 服务器 URL。浏览器会在请求到达你的服务器之前阻止该请求。';
+      '小褚播放器 检测到一个 HTTPS 页面试图调用 HTTP 服务器 URL。浏览器会在请求到达你的服务器之前阻止该请求。';
 
   @override
   String get webDiagnosticsCorsFailureBody =>
-      'Moonfin 检测到浏览器请求失败，常见原因是媒体服务器缺少 CORS 或预检请求标头。';
+      '小褚播放器 检测到浏览器请求失败，常见原因是媒体服务器缺少 CORS 或预检请求标头。';
 
   @override
   String webDiagnosticsTargetUrl(String url) {
@@ -13495,7 +13495,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webDiagnosticsMixedContentFix =>
-      '修复：通过 HTTPS 为你的媒体服务器或代理端点提供服务，或仅在受信任的本地网络上通过 HTTP 加载 Moonfin。';
+      '修复：通过 HTTPS 为你的媒体服务器或代理端点提供服务，或仅在受信任的本地网络上通过 HTTP 加载 小褚播放器。';
 
   @override
   String get webDiagnosticsNoMixedContentDetected => '从当前运行时设置中未检测到明显的混合内容配置。';
@@ -13793,7 +13793,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get watchPartyPasteHint =>
-      '也可以在此粘贴邀请链接。在手机上，该链接会直接在 Moonfin 中打开并进入派对。';
+      '也可以在此粘贴邀请链接。在手机上，该链接会直接在 小褚播放器 中打开并进入派对。';
 
   @override
   String watchPartyWatchingCount(int count) {
@@ -13847,7 +13847,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get watchPartyInviteHint =>
-      '将其粘贴到任意聊天中即可。它会打开此服务器上的一个页面，其中带有“在 Moonfin 中打开”按钮。';
+      '将其粘贴到任意聊天中即可。它会打开此服务器上的一个页面，其中带有“在 小褚播放器 中打开”按钮。';
 
   @override
   String get watchPartySendInvite => '发送邀请';
@@ -15589,7 +15589,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get impellerRestartMessage =>
-      'Moonfin 需要重启以更改渲染引擎。立即关闭应用，然后重新打开以应用更改。';
+      '小褚播放器 需要重启以更改渲染引擎。立即关闭应用，然后重新打开以应用更改。';
 
   @override
   String get impellerCloseNow => '立即关闭应用';
@@ -16442,7 +16442,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get smartDownloadsEnableDescription =>
-      '当你在任意设备上观看完一集后，Moonfin 会自动下载后续剧集。已下载的剧集在观看后会被删除。';
+      '当你在任意设备上观看完一集后，小褚播放器 会自动下载后续剧集。已下载的剧集在观看后会被删除。';
 
   @override
   String get smartDownloadsKeepReady => '保持下载的集数';
@@ -16737,7 +16737,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get topShelfDescription =>
-      '选中 Moonfin 图标时，Apple TV 主屏幕上方显示的内容。此设置仅在本设备上生效。';
+      '选中 小褚播放器 图标时，Apple TV 主屏幕上方显示的内容。此设置仅在本设备上生效。';
 
   @override
   String get topShelfLatestMedia => '最近媒体';
@@ -18629,10 +18629,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteMediaNotificationSubtitle => '在另一台设备上观看时显示系统媒体控件';
 
   @override
-  String get remoteActivityWatching => '正在 Moonfin 上观看';
+  String get remoteActivityWatching => '正在小褚播放器上观看';
 
   @override
-  String get remoteActivityListening => '正在 Moonfin 上收听';
+  String get remoteActivityListening => '正在小褚播放器上收听';
 
   @override
   String get clickpadSeeking => '允许触控板定位进度';
@@ -19537,7 +19537,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
 
   @override
-  String get appTitle => 'Moonfin';
+  String get appTitle => '小褚播放器';
 
   @override
   String get animeMarkerPending => '待辦的';
@@ -19616,7 +19616,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String appVersionFooter(String version) {
-    return 'Moonfin 版本 $version';
+    return '小褚播放器 版本 $version';
   }
 
   @override
@@ -19668,7 +19668,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get secureStorageUnavailableMessage =>
-      'Moonfin 無法存取您的系統金鑰環。登入可以繼續，但在密鑰環解鎖之前，安全令牌儲存可能不可用。';
+      '小褚播放器 無法存取您的系統金鑰環。登入可以繼續，但在密鑰環解鎖之前，安全令牌儲存可能不可用。';
 
   @override
   String get ok => '好的';
@@ -19865,7 +19865,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
-  String get exitApp => '退出Moonfin？';
+  String get exitApp => '退出小褚播放器？';
 
   @override
   String get exitAppConfirmation => '確定要退出嗎？';
@@ -20872,7 +20872,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get shuffleAllMusic => '隨機播放所有音樂';
 
   @override
-  String get carSignInPrompt => '請在您的手機上登入 Moonfin';
+  String get carSignInPrompt => '請在您的手機上登入 小褚播放器';
 
   @override
   String get carServerUnreachable => '無法連線到您的伺服器';
@@ -22458,7 +22458,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get saveToDownloadsFolder => '儲存到下載資料夾';
 
   @override
-  String get downloadsVisibleToOtherApps => 'Downloads/Moonfin — 對其他應用程式可見';
+  String get downloadsVisibleToOtherApps => 'Downloads/xcplay — 对其他应用可见';
 
   @override
   String get dangerZone => '危險區';
@@ -22487,7 +22487,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get saveToDownloadsFolderDescription =>
-      '下載的媒體將會儲存到您裝置上的 Downloads/Moonfin 中。這些檔案將對其他應用程式可見，例如您的圖庫或音樂播放器。\n\n現有下載將保留在目前位置。';
+      '下載的媒體將會儲存到您裝置上的 Downloads/xcplay 中。這些檔案將對其他應用程式可見，例如您的圖庫或音樂播放器。\n\n現有下載將保留在目前位置。';
 
   @override
   String get enable => '使能夠';
@@ -22622,7 +22622,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get libraryVisibilityDescription =>
-      '切換各媒體庫在首頁的顯示狀態。重新啟動 Moonfin 後設定才會生效。';
+      '切换每个媒体库的主页可见性。重启小褚播放器以使更改生效。';
 
   @override
   String get showInNavigation => '在導航中顯示';
@@ -23156,7 +23156,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get sourceCode => '原始碼';
 
   @override
-  String get sourceCodeUrl => 'https://github.com/Moonfin-Client/Moonfin-Core';
+  String get sourceCodeUrl => 'https://github.com/cwxsss/Moonfin';
 
   @override
   String get checkForUpdatesNow => '立即檢查更新';
@@ -23294,7 +23294,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get cancelRequest => '取消請求';
 
   @override
-  String get playInMoonfin => '在 Moonfin 中播放';
+  String get playInMoonfin => '在小褚播放器中播放';
 
   @override
   String requestedByName(String name) {
@@ -23327,7 +23327,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get keep => '保持';
 
   @override
-  String get itemNotFoundInLibrary => '在您的 Moonfin 媒體庫中找不到此項目';
+  String get itemNotFoundInLibrary => '在你的小褚播放器媒体库中未找到此媒体项';
 
   @override
   String get errorSearchingLibrary => '搜尋媒體庫時出錯';
@@ -23935,7 +23935,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get adminServerRebootInProgress => '伺服器正在重啟';
 
   @override
-  String get adminServerRebootMessage => '伺服器正在重新啟動，請重新啟動 Moonfin';
+  String get adminServerRebootMessage => '服务器正在重启，请重启小褚播放器';
 
   @override
   String get adminActiveSessions => '活躍會話';
@@ -27216,7 +27216,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsLibraryVisibilitySubtitle =>
-      '切換各媒體庫在首頁的顯示狀態。重新啟動 Moonfin 後設定才會生效。';
+      '切换每个媒体库的主页可见性。重启小褚播放器以使更改生效。';
 
   @override
   String get settingsMediaBarAndLocalPreviews => '媒體欄和本地預覽';
@@ -27267,7 +27267,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsJoinTheDiscord => '加入 Discord';
 
   @override
-  String get settingsSupportMoonfin => '支援Moonfin';
+  String get settingsSupportMoonfin => '支持小褚播放器';
 
   @override
   String get settingsSupportMoonfinSubtitle => '請開發者喝杯咖啡';
@@ -27285,13 +27285,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsPrivacyPolicy => '隱私權政策';
 
   @override
-  String get settingsPrivacyPolicySubtitle => 'Moonfin 如何處理您的數據';
+  String get settingsPrivacyPolicySubtitle => '小褚播放器 如何处理你的数据';
 
   @override
   String get settingsCheckForUpdates => '檢查更新';
 
   @override
-  String get settingsCheckForUpdatesSubtitle => '檢查最新的 Moonfin 版本';
+  String get settingsCheckForUpdatesSubtitle => '检查最新的小褚播放器版本';
 
   @override
   String get settingsBoth => '兩個都';
@@ -27891,7 +27891,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get webDiagnostics => '網頁診斷';
 
   @override
-  String get webDiagnosticsTitle => 'Moonfin 網頁診斷';
+  String get webDiagnosticsTitle => '小褚播放器 網頁診斷';
 
   @override
   String get webDiagnosticsIntro => '使用此頁面診斷瀏覽器連線問題（CORS、混合內容與探索設定）。';
@@ -27904,11 +27904,11 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get webDiagnosticsMixedContentFailureBody =>
-      'Moonfin 偵測到 HTTPS 頁面嘗試呼叫 HTTP 的伺服器 URL。瀏覽器會在要求送達您的伺服器之前將其封鎖。';
+      '小褚播放器 偵測到 HTTPS 頁面嘗試呼叫 HTTP 的伺服器 URL。瀏覽器會在要求送達您的伺服器之前將其封鎖。';
 
   @override
   String get webDiagnosticsCorsFailureBody =>
-      'Moonfin 偵測到瀏覽器層級的要求失敗，這通常是因為媒體伺服器缺少 CORS 或預檢標頭所造成。';
+      '小褚播放器 偵測到瀏覽器層級的要求失敗，這通常是因為媒體伺服器缺少 CORS 或預檢標頭所造成。';
 
   @override
   String webDiagnosticsTargetUrl(String url) {
@@ -27956,7 +27956,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get webDiagnosticsMixedContentFix =>
-      '解決方式：透過 HTTPS 提供您的媒體伺服器或代理端點，或僅在受信任的本地網路上以 HTTP 載入 Moonfin。';
+      '解決方式：透過 HTTPS 提供您的媒體伺服器或代理端點，或僅在受信任的本地網路上以 HTTP 載入 小褚播放器。';
 
   @override
   String get webDiagnosticsNoMixedContentDetected =>
@@ -28759,7 +28759,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get impellerRestartMessage =>
-      'Moonfin 需要重新啟動才能變更算圖引擎。請立即關閉應用程式，再重新開啟以套用。';
+      '小褚播放器 需要重新啟動才能變更算圖引擎。請立即關閉應用程式，再重新開啟以套用。';
 
   @override
   String get impellerCloseNow => '立即關閉應用程式';
