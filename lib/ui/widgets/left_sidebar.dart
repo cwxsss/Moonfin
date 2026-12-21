@@ -47,6 +47,7 @@ import 'server_messages_nav_slot.dart';
 import 'unread_badge.dart';
 import 'shuffle_overlay.dart';
 import 'user_menu_dialog.dart';
+import 'library_quick_visibility_dialog.dart';
 
 import 'package:playback_core/playback_core.dart';
 import '../../data/models/aggregated_item.dart';
@@ -65,10 +66,10 @@ import 'nav_styles/reel_nav.dart';
 import '../../data/services/saved_media_presence.dart';
 import '../../data/services/server_messages_service.dart';
 
-const _kExpandedWidthDesktop = 240.0;
+const _kExpandedWidthDesktop = 186.0;
 const _kExpandedWidthMobile = 260.0;
 const _kExpandDuration = Duration(milliseconds: 200);
-const _kExpandedWidthTV = 280.0;
+const _kExpandedWidthTV = 186.0;
 const _kCollapsedWidthTV = 72.0;
 const _kExpandedBackdropWidthTV = _kExpandedWidthTV - 16.0;
 const _kBackdropEdgeBlendWidthTV =
@@ -79,6 +80,11 @@ class LeftSidebar extends StatefulWidget {
   /// point circle and the 8 around it.
   static const double mobileMenuExtent = 56;
 
+  /// Width constants for external layout pushing
+  static const double expandedWidth = _kExpandedWidthTV;
+  static const double collapsedWidth = _kCollapsedWidthTV;
+  static const double pushOffset = _kExpandedWidthTV - _kCollapsedWidthTV;
+
   final String? activeRoute;
   final FocusNode? contentFocusNode;
   final bool showBackButton;
@@ -87,6 +93,9 @@ class LeftSidebar extends StatefulWidget {
   /// Use this instead of walking the element tree to determine if the
   /// current focus is within the sidebar; it's resilient during teardown.
   static final ValueNotifier<bool> isFocusedNotifier = ValueNotifier<bool>(false);
+
+  /// Notifier updated when the sidebar expands or collapses.
+  static final ValueNotifier<bool> isExpandedNotifier = ValueNotifier<bool>(false);
 
   const LeftSidebar({
     super.key,
@@ -167,7 +176,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       if (_homeFocusNode.context == null) return;
       // Expand the rail directly instead of relying on the focus listener,
       // whose expansion can be blocked right after this sidebar mounts.
-      if (!_isMobile && !_isExpanded) {
+      if (PlatformDetection.isTV && !_isMobile && !_isExpanded) {
         _expand();
       }
       _homeFocusNode.requestFocus();
@@ -284,6 +293,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     // route's sidebar can't wipe the state of the one the user is on.
     if (_sidebarHadFocus) {
       LeftSidebar.isFocusedNotifier.value = false;
+    }
+    if (_isExpanded) {
+      LeftSidebar.isExpandedNotifier.value = false;
     }
     super.dispose();
   }
@@ -407,6 +419,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _reelCenter = currentNavEntryIndex(_styleEntriesCache);
     }
     setState(() => _isExpanded = true);
+    LeftSidebar.isExpandedNotifier.value = true;
     if (style == SidebarStyle.mosaic && !_isMobile) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _focusMosaicTile());
     }
@@ -433,6 +446,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       _showLabels = false;
       _librariesExpanded = false;
     });
+    LeftSidebar.isExpandedNotifier.value = false;
   }
 
   void _toggle() {
@@ -453,7 +467,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           if (!mounted) return;
           _exitSidebarToContent();
         });
-      } else if (_canExpandViaFocus) {
+      } else if (_canExpandViaFocus && PlatformDetection.isTV) {
         _expand();
         _focusHomeTimer?.cancel();
         _focusHomeTimer = Timer(Duration.zero, () {
@@ -470,7 +484,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           }
         });
       }
-    } else if (!hasFocus && _sidebarHadFocus && _canExpandViaFocus) {
+    } else if (!hasFocus && _sidebarHadFocus && _canExpandViaFocus && PlatformDetection.isTV) {
       _collapse();
     }
     _sidebarHadFocus = hasFocus;
@@ -512,7 +526,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
       setState(() => _canExpandViaFocus = true);
       // A focus handoff can land while the gate is closed, which leaves a
       // focused item inside a collapsed rail. Heal that now.
-      if (_sidebarFocus.hasFocus && !_isExpanded) {
+      if (_sidebarFocus.hasFocus && !_isExpanded && PlatformDetection.isTV) {
         _expand();
       }
     });
@@ -1356,10 +1370,15 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     );
 
     if (!desktopHoverRail) return rail;
+    final autoExpand = _prefs.get(UserPreferences.autoExpandSidebarOnHover);
 
     return MouseRegion(
-      onEnter: (_) => _expand(),
-      onExit: (_) => _collapse(),
+      onEnter: (_) {
+        if (autoExpand) _expand();
+      },
+      onExit: (_) {
+        if (_isExpanded) _collapse();
+      },
       child: rail,
     );
   }
@@ -1460,13 +1479,16 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         clockBehavior == ClockBehavior.inMenus;
     return Column(
       children: [
-        Visibility(
-          visible: _isExpanded,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: _buildUserSection(),
-        ),
+        _isExpanded
+            ? _buildUserSection()
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(0, 16, 0, 8),
+                child: IconButton(
+                  icon: const Icon(Icons.menu_rounded, color: Colors.white70, size: 24),
+                  tooltip: '展开导航栏',
+                  onPressed: _expand,
+                ),
+              ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -1656,6 +1678,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                       baseColor: nextMainSidebarColor(),
                       showLabel: _showLabels,
                       onPressed: () => _openLibrary(lib),
+                      onSecondaryTap: () => showLibraryQuickVisibilityDialog(context),
                     )
                 else if (showLibraries && navLibraries.isNotEmpty) ...[
                   _SidebarItem(
@@ -1670,19 +1693,35 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                     ),
                     label: l10n.libraries,
                     showLabel: _showLabels,
+                    onSecondaryTap: () => showLibraryQuickVisibilityDialog(context),
                     trailing: _showLabels
-                        ? AnimatedRotation(
-                            turns: _librariesExpanded ? 0.5 : 0,
-                            duration: _kExpandDuration,
-                            child: Icon(
-                              Icons.expand_more,
-                              size:
-                                  ((PlatformDetection.isDesktop || (PlatformDetection.isWeb && !PlatformDetection.useMobileUi)) &&
-                                      !PlatformDetection.isTV)
-                                  ? 18
-                                  : 16,
-                              color: Colors.white.withValues(alpha: 0.5),
-                            ),
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.tune_rounded,
+                                  size: 15,
+                                  color: Colors.white70,
+                                ),
+                                tooltip: l10n.libraryVisibility,
+                                splashRadius: 12,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                                onPressed: () =>
+                                    showLibraryQuickVisibilityDialog(context),
+                              ),
+                              const SizedBox(width: 4),
+                              AnimatedRotation(
+                                turns: _librariesExpanded ? 0.5 : 0,
+                                duration: _kExpandDuration,
+                                child: Icon(
+                                  Icons.expand_more,
+                                  size: 16,
+                                  color: Colors.white.withValues(alpha: 0.5),
+                                ),
+                              ),
+                            ],
                           )
                         : null,
                     onPressed: () => setState(
@@ -1703,6 +1742,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                                     baseColor: nextLibrarySidebarColor(),
                                     showLabel: _showLabels,
                                     onPressed: () => _openLibrary(lib),
+                                    onSecondaryTap: () => showLibraryQuickVisibilityDialog(context),
                                   ),
                                 )
                                 .toList(),
@@ -1863,6 +1903,14 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            IconButton(
+              icon: const Icon(Icons.menu_open_rounded, color: Colors.white54, size: 20),
+              tooltip: '收起导航栏',
+              splashRadius: 16,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+              onPressed: _collapse,
+            ),
           ],
         ],
       ),
@@ -1887,14 +1935,89 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
           return KeyEventResult.ignored;
         },
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () {
             _onNavigate();
             showUserMenu(context);
+          },
+          onSecondaryTapUp: (details) {
+            _showServerContextMenu(context, details.globalPosition);
           },
           child: content,
         ),
       ),
     );
+  }
+
+  void _showServerContextMenu(BuildContext context, Offset globalPosition) async {
+    final l10n = AppLocalizations.of(context);
+    final result = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        globalPosition.dx,
+        globalPosition.dy,
+        globalPosition.dx + 1,
+        globalPosition.dy + 1,
+      ),
+      color: const Color(0xFF222222),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Colors.white12),
+      ),
+      items: [
+        PopupMenuItem<String>(
+          value: 'libraries',
+          height: 40,
+          child: Row(
+            children: [
+              const Icon(Icons.video_library_outlined, size: 18, color: Colors.white),
+              const SizedBox(width: 12),
+              Text(
+                l10n.libraries,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'switch_account',
+          height: 40,
+          child: Row(
+            children: [
+              const Icon(Icons.switch_account_outlined, size: 18, color: Colors.white),
+              const SizedBox(width: 12),
+              Text(
+                l10n.switchUser,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'refresh',
+          height: 40,
+          child: Row(
+            children: [
+              const Icon(Icons.refresh_rounded, size: 18, color: Colors.white),
+              const SizedBox(width: 12),
+              Text(
+                l10n.refresh,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (!context.mounted) return;
+    if (result == 'libraries') {
+      showLibraryQuickVisibilityDialog(context);
+    } else if (result == 'switch_account') {
+      showUserMenu(context);
+    } else if (result == 'refresh') {
+      homeRefreshBus.request(newMediaBar: true);
+    }
   }
 }
 
@@ -1904,6 +2027,7 @@ class _SidebarItem extends StatefulWidget {
   final String label;
   final bool showLabel;
   final VoidCallback onPressed;
+  final VoidCallback? onSecondaryTap;
   final Widget? trailing;
   final FocusNode? focusNode;
   final Color? baseColor;
@@ -1918,6 +2042,7 @@ class _SidebarItem extends StatefulWidget {
     required this.label,
     required this.showLabel,
     required this.onPressed,
+    this.onSecondaryTap,
     this.trailing,
     this.focusNode,
     this.baseColor,
@@ -1988,7 +2113,7 @@ class _SidebarItemState extends State<_SidebarItem> {
     final iconSlotWidth = desktopSidebar ? 36.0 : 32.0;
     final labelFontSize = desktopSidebar ? 16.0 : 14.0;
 
-    return Padding(
+    Widget itemWidget = Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: MouseRegion(
         onEnter: (_) => setState(() => _isHovered = true),
@@ -2003,13 +2128,15 @@ class _SidebarItemState extends State<_SidebarItem> {
             return KeyEventResult.ignored;
           },
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: widget.onPressed,
+            onSecondaryTap: widget.onSecondaryTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: desktopSidebar ? 44 : 40,
               padding: EdgeInsets.only(
-                left: _tvCompact ? 12 : 18,
-                right: _tvCompact ? 12 : 18,
+                left: _tvCompact ? 12 : 14,
+                right: _tvCompact ? 12 : 8,
               ),
               decoration: BoxDecoration(
                 color: tvFocused
@@ -2041,7 +2168,7 @@ class _SidebarItemState extends State<_SidebarItem> {
                     ),
                   ),
                   if (widget.showLabel) ...[
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         widget.label,
@@ -2062,6 +2189,19 @@ class _SidebarItemState extends State<_SidebarItem> {
         ),
       ),
     );
+
+    if (!widget.showLabel && widget.label.isNotEmpty) {
+      itemWidget = Tooltip(
+        message: widget.label,
+        waitDuration: const Duration(milliseconds: 200),
+        preferBelow: false,
+        verticalOffset: 0,
+        margin: const EdgeInsets.only(left: 60),
+        child: itemWidget,
+      );
+    }
+
+    return itemWidget;
   }
 }
 
@@ -2069,6 +2209,7 @@ class _SidebarLibraryItem extends StatefulWidget {
   final String label;
   final bool showLabel;
   final VoidCallback onPressed;
+  final VoidCallback? onSecondaryTap;
   final Color? baseColor;
 
   const _SidebarLibraryItem({
@@ -2076,6 +2217,7 @@ class _SidebarLibraryItem extends StatefulWidget {
     required this.label,
     required this.showLabel,
     required this.onPressed,
+    this.onSecondaryTap,
     this.baseColor,
   });
 
@@ -2114,7 +2256,7 @@ class _SidebarLibraryItemState extends State<_SidebarLibraryItem> {
         (desktopSidebar && _isHovered) ||
         InputModeTracker.showFocusVisuals(context, _isFocused);
     final tvFocused = PlatformDetection.isTV && _isFocused;
-    return Padding(
+    Widget itemWidget = Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: MouseRegion(
         onEnter: (_) => setState(() => _isHovered = true),
@@ -2129,7 +2271,9 @@ class _SidebarLibraryItemState extends State<_SidebarLibraryItem> {
             return KeyEventResult.ignored;
           },
           child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: widget.onPressed,
+            onSecondaryTap: widget.onSecondaryTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: desktopSidebar ? 40 : 36,
@@ -2170,6 +2314,19 @@ class _SidebarLibraryItemState extends State<_SidebarLibraryItem> {
         ),
       ),
     );
+
+    if (!widget.showLabel && widget.label.isNotEmpty) {
+      itemWidget = Tooltip(
+        message: widget.label,
+        waitDuration: const Duration(milliseconds: 200),
+        preferBelow: false,
+        verticalOffset: 0,
+        margin: const EdgeInsets.only(left: 60),
+        child: itemWidget,
+      );
+    }
+
+    return itemWidget;
   }
 }
 
