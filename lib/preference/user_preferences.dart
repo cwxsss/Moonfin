@@ -2691,6 +2691,12 @@ class UserPreferences extends ChangeNotifier {
     defaultValue: false,
   );
 
+  /// 桌面端窗口大于基准尺寸（1280x720）时，是否随窗口等比放大界面内容。
+  static final desktopWindowAutoScale = Preference(
+    key: 'pref_desktop_window_auto_scale',
+    defaultValue: true,
+  );
+
   /// Lists the book library's titles in rows instead of a cover grid.
   static final bookLibraryListView = Preference(
     key: 'pref_book_library_list_view',

@@ -76,6 +76,7 @@ import 'util/focus/input_mode_tracker.dart';
 import 'util/idiom/app_ui_idiom.dart';
 import 'util/idiom/glass_capability.dart';
 import 'util/platform_detection.dart';
+import 'util/desktop_window_scale.dart';
 import 'util/tv_ui_scale.dart';
 import 'ui/widgets/overlay_sheet.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -447,8 +448,14 @@ class _MoonfinAppState extends State<MoonfinApp> {
                   builder: (context, _) {
                     // Read here rather than hoisted above the builder, so a
                     // change to the interface layout override is picked up.
+                    final autoScaleDesktop =
+                        !PlatformDetection.isTV &&
+                        PlatformDetection.useDesktopUi &&
+                        _prefs.get(UserPreferences.desktopWindowAutoScale);
                     final mainChild = PlatformDetection.isTV
                         ? TvUiScale(child: overlay)
+                        : autoScaleDesktop
+                        ? DesktopWindowScale(child: overlay)
                         : overlay;
                     final scale = _prefs
                         .get(UserPreferences.desktopUiScale)

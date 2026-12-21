@@ -7106,13 +7106,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       );
     }
 
+    final overlayBox =
+        Overlay.of(context).context.findRenderObject() as RenderBox;
+    final localPosition = overlayBox.globalToLocal(globalPosition);
+
     final action = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        globalPosition.dx,
-        globalPosition.dy,
-        globalPosition.dx + 1,
-        globalPosition.dy + 1,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(localPosition.dx, localPosition.dy, 1, 1),
+        Offset.zero & overlayBox.size,
       ),
       color: const Color(0xFF1E1E24),
       elevation: 8,

@@ -203,6 +203,13 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                         InterfaceLayout.phone => l10n.interfaceLayoutPhone,
                       },
                     ),
+                  if (PlatformDetection.useDesktopUi && !PlatformDetection.isTV)
+                    SwitchPreferenceTile(
+                      preference: UserPreferences.desktopWindowAutoScale,
+                      title: '随窗口等比缩放',
+                      subtitle: '窗口大于 1280×720 时等比放大界面内容，而不是显示更多小卡片',
+                      icon: Icons.fit_screen_outlined,
+                    ),
                   EnumPreferenceTile<DesktopUiScale>(
                     preference: UserPreferences.desktopUiScale,
                     title: l10n.desktopUiScale,

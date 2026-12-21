@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag Name (e.g. v3.2.0)'
+        description: 'Release Tag Name (e.g. v3.2.1)'
         required: false
-        default: 'v3.2.0'
+        default: 'v3.2.1'
 
 permissions:
   contents: write
@@ -69,18 +69,17 @@ jobs:
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.0') }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.1') }}
           files: "*Windows*_v*.exe"
-          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.0') }}
+          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.1') }}
           body: |
-            ## 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.0') }}
+            ## 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.1') }}
             
             ### ✨ 更新内容
-            - **同步上游 Moonfin Core v3.2.0**：集成全新首页/侧边栏/详情页布局、Windows 硬件解码默认开启、d3d11 渲染路径、关闭窗口防进程残留修复 (#2463)、鼠标滚轮平滑滚动、离线启动加速等全部 3.2.0 改进。
-            - **Windows 原生标题栏深色模式与按钮修复**：强制启用 `DWMWA_USE_IMMERSIVE_DARK_MODE`，修复浅色系统主题下标题栏变白、关闭按钮隐形问题。
-            - **视频播放界面顶部 OSD 窗口控制与右键菜单**：新增最小化/最大化/关闭按钮、右键上下文菜单及滚轮调节音量/Shift 或 Ctrl 滚轮快进快退。
-            - **侧边栏媒体库快速显隐与全站屏蔽**：支持右键/管理按钮快速显示隐藏媒体库，隐藏后同步屏蔽搜索、首页及大屏轮播。
-            - **配置备份还原与音频爆音修复**：支持偏好设置 JSON 导入导出，优化 mpv 音频缓冲与重采样参数消除爆音杂音。
+            - **新增桌面端随窗口等比缩放**：窗口大于 `1280×720` 时按基准画布等比放大界面内容（Media Bar、海报卡片、文字、侧边栏、弹层与播放器 OSD），而不是塞入更多小卡片；超宽屏取宽高比较小值防止溢出。
+            - **新增设置开关**：在 **设置 → 外观 → 显示** 中提供「随窗口等比缩放」开关（默认开启，即时生效）。
+            - **修复缩放后的右键菜单偏移**：播放器与侧边栏右键菜单改用 `Overlay` 局部坐标定位，任意窗口分辨率与缩放比例下精准贴合鼠标。
+            - **基于上游 Moonfin Core v3.2.0**：保留全部 3.2.0 性能/渲染/播放器改进及既有小褚播放器定制功能。
           draft: false
           prerelease: false
         env:

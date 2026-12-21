@@ -1951,13 +1951,14 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
 
   void _showServerContextMenu(BuildContext context, Offset globalPosition) async {
     final l10n = AppLocalizations.of(context);
+    final overlayBox =
+        Overlay.of(context).context.findRenderObject() as RenderBox;
+    final localPosition = overlayBox.globalToLocal(globalPosition);
     final result = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(
-        globalPosition.dx,
-        globalPosition.dy,
-        globalPosition.dx + 1,
-        globalPosition.dy + 1,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(localPosition.dx, localPosition.dy, 1, 1),
+        Offset.zero & overlayBox.size,
       ),
       color: const Color(0xFF222222),
       shape: RoundedRectangleBorder(
