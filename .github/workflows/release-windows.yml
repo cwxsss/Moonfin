@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag Name (e.g. v3.2.2)'
+        description: 'Release Tag Name (e.g. v3.2.3)'
         required: false
-        default: 'v3.2.2'
+        default: 'v3.2.3'
 
 permissions:
   contents: write
@@ -69,19 +69,17 @@ jobs:
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.2') }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.3') }}
           files: "*Windows*_v*.exe"
-          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.2') }}
+          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.3') }}
           body: |
             ### Windows x64 更新内容
 
-            - **播放和续播** · 修复多版本影片选错进度、重新播放加载时退出丢失进度，以及慢速服务器过早转码和解码失败反复重试的问题。
-            - **桌面控制** · 切换到其他窗口后可用媒体键和蓝牙耳机控制播放。电影播放列表的上一项和下一项会切换影片。
-            - **媒体库** · 改进 Jellyfin 12 的 STRM 直放和长时间滚动后的海报加载。点击首页会刷新最近添加，收藏页按账号记住上次打开的标签。
-            - **配置备份** · 修复遗漏文字、数字和列表的问题，继续支持旧版备份。导出和还原均跳过登录凭据及 API 密钥。
-            - **登录信息** · 在系统安全存储可用时迁移登录凭据，确认写入成功后才移除原记录。
+            - **侧边栏导航** · 用方向键进入侧边栏时自动展开并聚焦首页。焦点移到头像后，鼠标移出侧边栏也能保留键盘焦点。
+            - **播放按钮** · 设置说明和预览与实际播放界面一致，可选择将播放按钮放在进度条上方，或停靠在底部栏。
+            - **评分图标** · 修复 Windows 路径分隔符导致 IMDb 等评分图标宽高比识别错误的问题。
 
-            **升级提示** · 旧备份中缺失的设置无法从文件中找回。建议升级后在原设备重新导出一次配置。
+            保留现有中文品牌、侧边栏悬停设置、全屏恢复和配置备份功能。
           draft: false
           prerelease: false
         env:
