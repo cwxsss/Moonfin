@@ -17419,6 +17419,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerTransportPosition => '播放按钮';
 
   @override
+  String get playerTransportAboveBar => '进度条上方';
+
+  @override
+  String get playerTransportBarDescription => '将播放、切集和快进快退按钮放在进度条上方，或停靠在底部栏中';
+
+  @override
   String get playerTransportPositionDescription =>
       '将播放、跳过和定位进度按钮显示在视频中央，或停靠在底部栏中';
 
@@ -28890,6 +28896,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get detailsBackdropFit => '合身';
 
   @override
+  String get playerTransportAboveBar => '進度條上方';
+
+  @override
+  String get playerTransportBarDescription => '將播放、切換集數和快轉倒轉按鈕放在進度條上方，或停靠在底部列';
+
+  @override
   String get recordPromptNow => '現在';
 
   @override
@@ -28915,6 +28927,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get afterHoursCastStatic => '固定';
+
+  @override
+  String get remoteActivityWatching => '正在小褚播放器上觀看';
+
+  @override
+  String get remoteActivityListening => '正在小褚播放器上收聽';
 
   @override
   String get topNavbarStyleClassic => '經典';

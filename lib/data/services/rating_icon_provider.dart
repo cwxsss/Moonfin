@@ -1,3 +1,5 @@
+import 'package:path/path.dart' as path;
+
 import '../../l10n/current_app_localizations.dart';
 
 class RatingIconProvider {
@@ -12,7 +14,7 @@ class RatingIconProvider {
   /// Width over height of an icon, so a row can make room for it before the
   /// asset decodes. Anything not listed is square.
   static double aspectRatio(String assetPath) =>
-      switch (assetPath.substring(assetPath.lastIndexOf('/') + 1)) {
+      switch (path.windows.basename(assetPath)) {
         'imdb.png' => 2,
         'rt-audience-down.png' => 1.32,
         'rt-audience-up.png' => 0.76,

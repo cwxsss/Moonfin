@@ -536,6 +536,9 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
+          locale: Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: ScreensaverView(),
           ),
@@ -544,6 +547,7 @@ void main() {
 
       expect(find.byType(AnimatedGradientBackdrop), findsOneWidget);
       expect(find.byType(BouncingBox), findsOneWidget);
+      expect(find.text('小褚播放器'), findsOneWidget);
     });
 
     testWidgets('renders no additional component when component is none', (tester) async {

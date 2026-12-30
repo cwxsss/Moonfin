@@ -18354,6 +18354,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get playerTransportPosition => 'Pulsanti di riproduzione';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Mostra i comandi di riproduzione, salto e scorrimento al centro del video o ancorati nella barra inferiore';
 

@@ -9,7 +9,9 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/widgets/genre_grid_card.dart';
+import 'package:moonfin/ui/widgets/image_source.dart';
 import 'package:moonfin/util/platform_detection.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/artwork_fixture.dart';
@@ -18,10 +20,26 @@ import '../../support/artwork_fixture.dart';
 const _tv4k = 2.0 * 1920 / 1150;
 const _tv1080p = 1.0 * 1920 / 1150;
 
+class _TestPaths extends PathProviderPlatform {
+  @override
+  Future<String> getTemporaryPath() async => Directory.systemTemp.path;
+
+  @override
+  Future<String> getApplicationSupportPath() async => Directory.systemTemp.path;
+}
+
 void main() {
   late Directory dir;
 
   setUp(() async {
+    // Reading the original manager can initialize its disk cache lazily.
+    final paths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _TestPaths();
+    addTearDown(() => PathProviderPlatform.instance = paths);
+    final previous = CachedNetworkImageProvider.defaultCacheManager;
+    addTearDown(
+      () => CachedNetworkImageProvider.defaultCacheManager = previous,
+    );
     dir = Directory.systemTemp.createTempSync('genre_card');
     await GetIt.instance.reset();
     SharedPreferences.setMockInitialValues({});
@@ -42,40 +60,59 @@ void main() {
     tester.view.devicePixelRatio = dpr;
     tester.view.physicalSize = Size(1150 * dpr, 647 * dpr);
     addTearDown(tester.view.reset);
-    final png = (await tester.runAsync(() => writeTestPng(dir)))!;
-    CachedNetworkImageProvider.defaultCacheManager = FakeArtworkCacheManager(png);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 700,
-            height: 111,
-            child: GenreGridCard(
-              genre: GenreCardData(
-                id: 'g',
-                name: 'Drama',
-                itemCount: 3,
-                imageUrl: 'http://jellyfin.test/Items/g/Images/Primary',
+    return tester.runAsync(() async {
+      final png = await writeTestPng(dir);
+      CachedNetworkImageProvider.defaultCacheManager = FakeArtworkCacheManager(
+        png,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 700,
+              height: 111,
+              child: GenreGridCard(
+                genre: GenreCardData(
+                  id: 'g',
+                  name: 'Drama',
+                  itemCount: 3,
+                  imageUrl: 'http://jellyfin.test/Items/g/Images/Primary',
+                ),
+                onTap: () {},
               ),
-              onTap: () {},
             ),
           ),
         ),
-      ),
-    );
-    return tester
-        .widget<CachedNetworkImage>(find.byType(CachedNetworkImage))
-        .memCacheWidth;
+      );
+      final image = tester.widget<CachedNetworkImage>(
+        find.byType(CachedNetworkImage),
+      );
+      final provider = ArtworkDecode.provider(
+        image.imageUrl,
+        width: image.memCacheWidth,
+        height: image.memCacheHeight,
+      );
+      try {
+        // The engine may still have the temporary PNG open after the first pump.
+        final decoded = await decodedImageFor(provider);
+        expect(decoded, isNotNull);
+        return image.memCacheWidth!;
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await provider.evict();
+      }
+    });
   }
 
-  testWidgets('a wide genre card on a 4K TV decodes up to the request ceiling', (
-    tester,
-  ) async {
-    PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
-    expect(genreCardDecodeMaxWidth(_tv4k), 1202);
-    expect(await decodeWidth(tester, _tv4k), 1202);
-  });
+  testWidgets(
+    'a wide genre card on a 4K TV decodes up to the request ceiling',
+    (tester) async {
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);
+      expect(genreCardDecodeMaxWidth(_tv4k), 1202);
+      expect(await decodeWidth(tester, _tv4k), 1202);
+    },
+  );
 
   testWidgets('a 1080p TV keeps the 1024 decode ceiling', (tester) async {
     PlatformDetection.setInterfaceLayout(InterfaceLayout.tv);

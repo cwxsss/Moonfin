@@ -1997,17 +1997,17 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
-  // Issue #1305: off TV the transport sits where the paused description card
-  // goes, so the card waits for the controls, which still hide while paused.
   group('play buttons', () {
     double playButtonY(WidgetTester tester) =>
         tester.getCenter(find.byIcon(Icons.play_arrow_rounded)).dy;
 
-    testWidgets('sit in the middle of the video by default', (tester) async {
+    testWidgets('sit just above the seek bar by default', (tester) async {
       await mountPlayer(tester);
-      final height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-      expect(playButtonY(tester), closeTo(height / 2, height * 0.1));
+      final play = find.byIcon(Icons.play_arrow_rounded);
+      expect(play, findsOneWidget);
+      final bar = tester.getCenter(find.byType(Slider));
+      expect(tester.getCenter(play).dx, closeTo(bar.dx, 1));
+      expect(bar.dy - playButtonY(tester), inExclusiveRange(0, 100));
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -2020,6 +2020,10 @@ void main() {
       final height = tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
       expect(playButtonY(tester), greaterThan(height * 0.75));
+      expect(
+        playButtonY(tester),
+        greaterThan(tester.getRect(find.byType(Slider)).bottom),
+      );
       await tester.pumpWidget(const SizedBox());
     });
   });

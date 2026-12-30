@@ -17622,6 +17622,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playerTransportPosition => '재생 버튼';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       '재생, 건너뛰기, 탐색 버튼을 영상 가운데 또는 하단 바에 표시합니다';
 

@@ -9579,6 +9579,22 @@
     "@avatarPickerPeople": {
         "description": "Tab in the avatar picker that shows the avatars of drawn people"
     },
+    "remoteActivityWatching": "正在小褚播放器上觀看",
+    "@remoteActivityWatching": {
+        "description": "Video activity in the remote playback notification"
+    },
+    "remoteActivityListening": "正在小褚播放器上收聽",
+    "@remoteActivityListening": {
+        "description": "Audio activity in the remote playback notification"
+    },
+    "playerTransportAboveBar": "進度條上方",
+    "@playerTransportAboveBar": {
+        "description": "Option that places the video transport directly above the progress bar"
+    },
+    "playerTransportBarDescription": "將播放、切換集數和快轉倒轉按鈕放在進度條上方，或停靠在底部列",
+    "@playerTransportBarDescription": {
+        "description": "Position choices for the Flutter video player's transport controls"
+    },
     "avatarPickerNow": "現在",
     "@avatarPickerNow": {
         "description": "Caption under the current profile picture in the avatar picker, beside the new one"

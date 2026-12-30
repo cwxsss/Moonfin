@@ -288,6 +288,18 @@ void main() {
     expect(find.text(l10n.textFillColor), findsNothing);
   });
 
+  testWidgets('secondary color can be exposed without a size override', (
+    tester,
+  ) async {
+    final manager = _Manager(_Backend(secondaryColor: true));
+    addTearDown(manager.dispose);
+    await openPicker(tester, manager, secondary: true);
+
+    expect(find.text(l10n.textFillColor), findsOneWidget);
+    expect(find.text(l10n.verticalOffset), findsOneWidget);
+    expect(find.text(l10n.subtitleSize), findsNothing);
+  });
+
   testWidgets('the delay bar starts with Reset focused for a remote', (
     tester,
   ) async {

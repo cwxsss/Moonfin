@@ -1057,11 +1057,25 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
       // The player gives up and closes, its session left behind.
+      final beforeFailure = server.posted.length;
       player.bringupState = const PlaybackBringupState(
         phase: PlaybackBringupPhase.failed,
       );
-      await Future<void>.delayed(const Duration(milliseconds: 2200));
-      expect(server.posted.last, {
+      // Pings and reports both run every two seconds and can arrive in
+      // either order. Only a new report can describe this failure.
+      final reports = server.posted
+          .skip(beforeFailure)
+          .where((message) => message['type'] == 'state_report');
+      final elapsed = Stopwatch()..start();
+      while (reports.isEmpty && elapsed.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(
+        reports,
+        isNotEmpty,
+        reason: 'No state report after playback failed',
+      );
+      expect(reports.first, {
         'type': 'state_report',
         'session_id': null,
         'position_seconds': 0,

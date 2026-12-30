@@ -24,6 +24,7 @@ import '../../../../data/services/plugin_sync_service.dart';
 import '../../../../data/services/voice_search_controller.dart';
 import '../../../../data/utils/media_segment_actions.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../playback/apple_player_ui.dart';
 import '../../../../playback/letterbox_croppers.dart';
 import '../../../../playback/secondary_subtitle_position.dart';
 import '../../../../playback/subtitle_style.dart';
@@ -1330,6 +1331,8 @@ class _PlayerControls extends StatelessWidget {
     final prefs = GetIt.instance<UserPreferences>();
     final tv = PlatformDetection.isTV;
     final docked = _docked(context);
+    final floating = !tv && !docked && !seeking;
+    final native = floating && useNativeApplePlayer();
     final scale = _scale(context);
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -1552,8 +1555,7 @@ class _PlayerControls extends StatelessWidget {
             ),
           ),
         ),
-        // A scrub over trickplay clears the middle for the thumbnails.
-        if (!PlatformDetection.useLeanbackUi && !docked && !seeking)
+        if (native)
           Positioned.fill(
             child: Center(child: osdCenterTransport(scale, transport)),
           ),
@@ -1604,6 +1606,8 @@ class _PlayerControls extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (floating && !native)
+                      osdAboveSeekbarTransport(scale, transport),
                     seekBar,
                     const SizedBox(height: AppSpacing.spaceXs),
                     if (tv || docked)

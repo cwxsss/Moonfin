@@ -18434,6 +18434,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playerTransportPosition => 'Boutons de lecture';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Affiche la lecture, le saut et le défilement au centre de la vidéo, ou en mode Dock dans la barre du bas';
 

@@ -25,6 +25,8 @@ import 'package:server_core/server_core.dart';
 
 class _Session extends Mock implements SessionRepository {}
 
+class _ArtworkLink extends Mock implements File {}
+
 class _Client extends Mock implements MediaServerClient {}
 
 class _Preferences extends Mock implements UserPreferences {}
@@ -416,7 +418,7 @@ void main() {
     verifyZeroInteractions(source);
   });
 
-  test('passes artwork bytes and keeps artwork locations in the app', () async {
+  Future<Directory> artworkCache() async {
     final directory = await Directory.systemTemp.createTemp('moonfin-widget');
     addTearDown(() => directory.delete(recursive: true));
     final artworkDirectory = await Directory('${directory.path}/images')
@@ -425,13 +427,10 @@ void main() {
     when(storage.getImageCacheDir).thenAnswer((_) async => artworkDirectory);
     GetIt.instance.registerSingleton<StoragePathService>(storage);
 
-    final artwork = File('${artworkDirectory.path}/poster.jpg');
-    final outside = await File('${directory.path}/outside.jpg')
-        .writeAsBytes([4, 5, 6]);
-    final escaped = await Link('${artworkDirectory.path}/outside.jpg')
-        .create(outside.path);
-    await artwork.writeAsBytes([1, 2, 3]);
+    return artworkDirectory;
+  }
 
+  Future<Map<Object?, Object?>> posterFor(String location) async {
     const posterMovie = AggregatedItem(
       id: 'artwork',
       serverId: server,
@@ -442,7 +441,7 @@ void main() {
       },
     );
     when(() => images.getPrimaryImageUrl('artwork', maxWidth: 320, tag: 'tag'))
-        .thenReturn(artwork.path);
+        .thenReturn(location);
     when(
       () => source.loadLatestByType(
         server,
@@ -452,20 +451,60 @@ void main() {
       ),
     ).thenAnswer((_) async => [posterMovie]);
     await refresh();
-    final image = payload('recentlyAdded')
+    return payload('recentlyAdded')
         .firstWhere((item) => item['id'] == 'artwork');
-    expect(image['poster'], [1, 2, 3]);
-    expect(image.values, isNot(contains(artwork.path)));
+  }
 
-    calls.clear();
-    when(() => images.getPrimaryImageUrl('artwork', maxWidth: 320, tag: 'tag'))
-        .thenReturn(escaped.path);
-    await refresh();
-    expect(
-      payload('recentlyAdded')
-          .firstWhere((item) => item['id'] == 'artwork')['poster'],
-      isNull,
+  test('passes artwork bytes and keeps artwork locations in the app', () async {
+    final cache = await artworkCache();
+    final poster = await File('${cache.path}/poster.jpg')
+        .writeAsBytes([1, 2, 3]);
+    // A Windows drive letter in a raw path would look like a URI scheme.
+    final location = Platform.isWindows ? poster.uri.toString() : poster.path;
+    final image = await posterFor(location);
+    expect(image['poster'], [1, 2, 3]);
+    expect(image.values, isNot(contains(poster.path)));
+    expect(image.values, isNot(contains(poster.uri.toString())));
+  });
+
+  test('rejects artwork outside the cache even with a shared prefix', () async {
+    final cache = await artworkCache();
+    final sibling = await Directory('${cache.path}-other').create();
+    final outside = await File('${sibling.path}/poster.jpg')
+        .writeAsBytes([4, 5, 6]);
+    final image = await posterFor(outside.uri.toString());
+    expect(image['poster'], isNull);
+  });
+
+  test('rejects an artwork link pointing outside the cache', () async {
+    final cache = await artworkCache();
+    final outside = await File('${cache.parent.path}/outside.jpg')
+        .writeAsBytes([4, 5, 6]);
+    final link = Link('${cache.path}/outside.jpg');
+    try {
+      await link.create(outside.path);
+    } on FileSystemException catch (error) {
+      if (!Platform.isWindows || error.osError?.errorCode != 1314) rethrow;
+      // Without symlink privileges only substitute the OS path resolution.
+      // The service still has to compare the resolved target with the cache.
+      final resolved = _ArtworkLink();
+      when(resolved.resolveSymbolicLinks)
+          .thenAnswer((_) => outside.resolveSymbolicLinks());
+      final parent = Zone.current;
+      final image = await IOOverrides.runZoned(
+        () => posterFor(link.uri.toString()),
+        createFile: (path) => path == link.uri.toFilePath()
+            ? resolved
+            : parent.run(() => File(path)),
+      );
+      verify(resolved.resolveSymbolicLinks).called(1);
+      expect(image['poster'], isNull);
+      return;
+    }
+    final image = await posterFor(
+      Platform.isWindows ? link.uri.toString() : link.path,
     );
+    expect(image['poster'], isNull);
   });
 
   test(

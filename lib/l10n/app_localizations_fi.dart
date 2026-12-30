@@ -18314,6 +18314,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get playerTransportPosition => 'Toistopainikkeet';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Näytä toisto-, ohitus- ja hakutoiminnot videon keskellä tai alareunan palkissa';
 

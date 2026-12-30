@@ -174,9 +174,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         return;
       }
       if (_homeFocusNode.context == null) return;
-      // Expand the rail directly instead of relying on the focus listener,
-      // whose expansion can be blocked right after this sidebar mounts.
-      if (PlatformDetection.isTV && !_isMobile && !_isExpanded) {
+      // Expand the desktop/TV rail directly instead of relying on the focus
+      // listener, whose expansion can be blocked right after this mounts.
+      if (!_isMobile && !_isExpanded) {
         _expand();
       }
       _homeFocusNode.requestFocus();
@@ -1328,6 +1328,7 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                           )
                         else
                           Container(
+                            key: const ValueKey('left-sidebar-rail-surface'),
                             width: _kExpandedBackdropWidthTV,
                             decoration: BoxDecoration(
                               color: backdropColor,
@@ -1377,7 +1378,9 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
         if (autoExpand) _expand();
       },
       onExit: (_) {
-        if (_isExpanded) _collapse();
+        // A keyboard handoff can focus the avatar. Collapsing on pointer
+        // exit would unmount it and silently send focus back to Home.
+        if (!_sidebarFocus.hasFocus) _collapse();
       },
       child: rail,
     );

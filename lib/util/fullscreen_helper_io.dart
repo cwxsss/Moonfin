@@ -42,11 +42,7 @@ Future<void> setFullscreen(bool value) async {
         await windowManager.setTitleBarStyle(TitleBarStyle.normal);
       }
       if (_wasMaximized) {
-        if (PlatformDetection.isWindows) {
-          await windowManager.maximize();
-        } else {
-          await windowManager.maximize();
-        }
+        await windowManager.maximize();
         _wasMaximized = false;
       }
     }

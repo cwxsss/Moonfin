@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/data/services/cast/cast_service.dart';
@@ -238,6 +239,32 @@ void main() {
     await socket.close();
   });
 
+  for (final locale in ['zh', 'zh-Hant']) {
+    test('remote activity uses the Chinese app name in $locale', () async {
+      GetIt.instance.pushNewScope();
+      addTearDown(() => GetIt.instance.popScope());
+      GetIt.instance.registerSingleton<UserPreferences>(prefs);
+      await prefs.set(UserPreferences.languageOverride, locale);
+      await prefs.set(UserPreferences.remoteMediaNotification, true);
+      service.start();
+      socket.eventsController.add(SessionsMessage([_tvSession()]));
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        service.activeSession?.activityLabel,
+        locale == 'zh' ? '正在小褚播放器上观看' : '正在小褚播放器上觀看',
+      );
+
+      final music = _tvSession(itemId: 'audio-1');
+      music['NowPlayingItem']['Type'] = 'Audio';
+      socket.eventsController.add(SessionsMessage([music]));
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        service.activeSession?.activityLabel,
+        locale == 'zh' ? '正在小褚播放器上收听' : '正在小褚播放器上收聽',
+      );
+    });
+  }
+
   test('is off by default until user opts in', () async {
     expect(prefs.get(UserPreferences.remoteMediaNotification), isFalse);
 
@@ -283,7 +310,7 @@ void main() {
     expect(active.jellyfinSessionId, 'sess-tv');
     expect(active.title, 'The Beast in the Jungle');
     expect(active.subtitle, 'The Haunting of Bly Manor • S1:E9');
-    expect(active.activityLabel, 'Watching on Moonfin');
+    expect(active.activityLabel, 'Watching on xcplay');
     expect(active.isPlaying, isTrue);
     expect(active.position, const Duration(seconds: 120));
     expect(active.duration, const Duration(seconds: 3000));
@@ -418,7 +445,7 @@ void main() {
     expect(active!.isCastBacked, isTrue);
     expect(active.title, 'Inception');
     expect(active.subtitle, '2010');
-    expect(active.activityLabel, 'Watching on Moonfin');
+    expect(active.activityLabel, 'Watching on xcplay');
     expect(active.position, const Duration(seconds: 60));
     expect(active.volumePercent, 50);
 
@@ -516,7 +543,7 @@ void main() {
     expect(service.activeSession, isNull);
   });
 
-  test('audio remote sessions use Listening on Moonfin without device name', () async {
+  test('audio remote sessions use Listening on xcplay without device name', () async {
     await prefs.set(UserPreferences.remoteMediaNotification, true);
     service.start();
     socket.eventsController.add(
@@ -549,7 +576,7 @@ void main() {
     expect(active, isNotNull);
     expect(active!.title, 'Midnight City');
     expect(active.subtitle, "M83 • Hurry Up, We're Dreaming");
-    expect(active.activityLabel, 'Listening on Moonfin');
+    expect(active.activityLabel, 'Listening on xcplay');
   });
 
   test('ignores late getSessions results after clearSessions or client switch', () async {

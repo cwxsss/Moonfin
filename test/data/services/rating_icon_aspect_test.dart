@@ -14,11 +14,20 @@ void main() {
     for (final icon in icons) {
       final header = ByteData.sublistView(icon.readAsBytesSync(), 16, 24);
       final actual = header.getUint32(0) / header.getUint32(4);
-      expect(
-        RatingIconProvider.aspectRatio(icon.path),
-        closeTo(actual, 0.05),
-        reason: icon.path,
-      );
+      final name = icon.uri.pathSegments.last;
+      for (final path in {
+        icon.path,
+        'assets/icons/ratings/$name',
+        'assets\\icons\\ratings\\$name',
+        'assets/icons/ratings\\$name',
+        name,
+      }) {
+        expect(
+          RatingIconProvider.aspectRatio(path),
+          closeTo(actual, 0.05),
+          reason: path,
+        );
+      }
     }
   });
 }

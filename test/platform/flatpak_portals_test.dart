@@ -16,6 +16,25 @@ class _FakePortal extends DBusObject {
 
   Map<String, DBusValue>? status;
   final calls = <DBusMethodCall>[];
+  final events = StreamController<DBusSignal>.broadcast();
+
+  @override
+  Future<void> emitSignal(
+    String interface,
+    String name, [
+    Iterable<DBusValue> values = const [],
+  ]) async {
+    if (client != null) return super.emitSignal(interface, name, values);
+    events.add(
+      DBusSignal(
+        sender: null,
+        path: path,
+        interface: interface,
+        name: name,
+        values: values.toList(),
+      ),
+    );
+  }
 
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall methodCall) async {
@@ -33,6 +52,52 @@ class _FakePortal extends DBusObject {
   }
 }
 
+// Exercise the same method calls and signal handlers without a Unix socket.
+class _MemoryPortal extends Fake implements DesktopPortal {
+  _MemoryPortal(this.service);
+
+  final _FakePortal service;
+
+  @override
+  Stream<DBusSignal> signals(String interface, String name) => service
+      .events
+      .stream
+      .where((event) => event.interface == interface && event.name == name);
+
+  @override
+  Future<DBusMethodSuccessResponse> callMethod(
+    String? interface,
+    String name,
+    Iterable<DBusValue> values, {
+    DBusSignature? replySignature,
+    bool noReplyExpected = false,
+    bool noAutoStart = false,
+    bool allowInteractiveAuthorization = false,
+  }) async {
+    final reply = await service.handleMethodCall(
+      DBusMethodCall(
+        sender: null,
+        interface: interface,
+        name: name,
+        values: values.toList(),
+      ),
+    );
+    if (reply is DBusMethodErrorResponse) {
+      throw DBusMethodResponseException(reply);
+    }
+    expect(reply.signature, replySignature);
+    return reply as DBusMethodSuccessResponse;
+  }
+}
+
+// The plugin's native constructor loads libc even before any calls are made.
+class _MemoryNotifications extends Fake with PortalNotificationActions {
+  _MemoryNotifications(this.portal);
+
+  @override
+  final DesktopPortal portal;
+}
+
 // The app's match rule lands a moment after it subscribes, so the signal is
 // sent again until the listener has it.
 Future<T> _emitUntil<T>(Future<T> received, void Function() emit) async {
@@ -45,33 +110,35 @@ Future<T> _emitUntil<T>(Future<T> received, void Function() emit) async {
 }
 
 void main() {
-  late DBusServer server;
-  late DBusClient portalSide;
-  late DBusClient appSide;
+  group('In-memory portal', () => _portalTests(inMemory: true));
+  if (Platform.isLinux) {
+    group('Linux D-Bus integration', () => _portalTests(inMemory: false));
+  }
+}
+
+void _portalTests({required bool inMemory}) {
   late _FakePortal fake;
-  late DBusRemoteObject portal;
+  late DesktopPortal portal;
 
   setUp(() async {
-    server = DBusServer();
+    fake = _FakePortal();
+    addTearDown(fake.events.close);
+    if (inMemory) {
+      portal = _MemoryPortal(fake);
+      return;
+    }
+    final server = DBusServer();
+    addTearDown(server.close);
     final address = await server.listenAddress(
       DBusAddress.unix(dir: Directory.systemTemp),
     );
-    portalSide = DBusClient(address);
-    fake = _FakePortal();
+    final portalSide = DBusClient(address);
+    addTearDown(portalSide.close);
     await portalSide.registerObject(fake);
     await portalSide.requestName('org.freedesktop.portal.Desktop');
-    appSide = DBusClient(address);
-    portal = DBusRemoteObject(
-      appSide,
-      name: 'org.freedesktop.portal.Desktop',
-      path: DBusObjectPath(_path),
-    );
-  });
-
-  tearDown(() async {
-    await appSide.close();
-    await portalSide.close();
-    await server.close();
+    final appSide = DBusClient(address);
+    addTearDown(appSide.close);
+    portal = DesktopPortal(appSide);
   });
 
   group('PortalConnectivity', () {
@@ -126,8 +193,11 @@ void main() {
   });
 
   group('PortalNotifications', () {
+    PortalNotificationActions createNotifications() =>
+        inMemory ? _MemoryNotifications(portal) : PortalNotifications(portal);
+
     test('adds and removes notifications through the portal', () async {
-      final notifications = PortalNotifications(portal);
+      final notifications = createNotifications();
 
       await notifications.show(
         id: 7,
@@ -163,7 +233,7 @@ void main() {
     });
 
     test('hands a tapped notification and its payload to the app', () async {
-      final notifications = PortalNotifications(portal);
+      final notifications = createNotifications();
       final tapped = Completer<NotificationResponse>();
       await notifications.initialize(
         settings: const LinuxInitializationSettings(defaultActionName: 'Open'),

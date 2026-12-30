@@ -18464,6 +18464,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get playerTransportPosition => 'Wiedergabeschaltflächen';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Abspielen, Überspringen und Spulen in der Mitte des Videos oder in der unteren Leiste anzeigen';
 

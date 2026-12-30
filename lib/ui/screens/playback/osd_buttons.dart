@@ -171,8 +171,33 @@ enum OsdTransportButton { previous, seekBack, playPause, seekForward, next }
 typedef OsdTransportBuilder =
     Widget Function(OsdTransportButton button, double iconSize, double extent);
 
-/// The transport in the middle of the picture, with play centered and the
-/// seeks and skips spreading out from it.
+/// Shared by the Flutter player and its settings preview.
+Widget osdAboveSeekbarTransport(double scale, OsdTransportBuilder build) {
+  return Transform.translate(
+    offset: const Offset(0, 20),
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.space2xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            build(OsdTransportButton.previous, 26 * scale, 42 * scale),
+            SizedBox(width: 8 * scale),
+            build(OsdTransportButton.seekBack, 28 * scale, 46 * scale),
+            SizedBox(width: 12 * scale),
+            build(OsdTransportButton.playPause, 38 * scale, 56 * scale),
+            SizedBox(width: 12 * scale),
+            build(OsdTransportButton.seekForward, 28 * scale, 46 * scale),
+            SizedBox(width: 8 * scale),
+            build(OsdTransportButton.next, 26 * scale, 42 * scale),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The native Apple player still centers its transport in the picture.
 Widget osdCenterTransport(double scale, OsdTransportBuilder build) {
   Widget side(Alignment alignment, List<Widget> buttons) => Expanded(
     child: Align(

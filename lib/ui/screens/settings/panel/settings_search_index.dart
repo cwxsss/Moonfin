@@ -1891,7 +1891,9 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       osdButtons.leaf(
         'pref_player_transport_position',
         l10n.playerTransportPosition,
-        subtitle: l10n.playerTransportPositionDescription,
+        subtitle: useNativeApplePlayer()
+            ? l10n.playerTransportPositionDescription
+            : l10n.playerTransportBarDescription,
         keywords: ['docked', 'on screen', 'play button', 'center', 'controls'],
       ),
     quality.screen(keywords: ['bitrate', 'resolution', 'hdr', 'decoder']),

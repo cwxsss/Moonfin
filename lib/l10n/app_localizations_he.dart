@@ -17953,6 +17953,13 @@ class AppLocalizationsHe extends AppLocalizations {
   String get playerTransportPosition => 'כפתורי ניגון';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'הצג כפתורי ניגון, דילוג והרצה במרכז הווידאו או מעוגנים בסרגל התחתון';
 

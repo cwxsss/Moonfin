@@ -424,7 +424,10 @@ void main() {
     expect(ids(vm), ['resume']);
   });
 
-  Future<void> showSections(List<HomeSectionType> types) {
+  Future<void> showSections(
+    List<HomeSectionType> types, {
+    Set<String> excluded = const {},
+  }) {
     final views = _Views();
     when(() => views.getAllViewsIncludingHidden()).thenAnswer(
       (_) async => const [
@@ -439,6 +442,7 @@ void main() {
     when(
       () => views.cachedUserConfiguration(),
     ).thenAnswer((_) async => const UserConfiguration());
+    when(() => views.getMyMediaExcludes()).thenAnswer((_) async => excluded);
     GetIt.instance.registerSingleton<UserViewsRepository>(views);
     when(
       () => source.loadRecentlyReleased('movies', 'Movies', any(), 'movies'),
@@ -475,6 +479,24 @@ void main() {
       expectResumeLoad();
     }
     expect(ids(vm), ['nextUp', 'recently_released_movies']);
+  });
+
+  test('Recently Released follows hidden libraries on refresh', () async {
+    final excluded = {'movies'};
+    await showSections(const [
+      HomeSectionType.recentlyReleased,
+      HomeSectionType.nextUp,
+    ], excluded: excluded);
+    final vm = model();
+    await vm.load();
+    expect(ids(vm), ['nextUp']);
+    verifyNever(
+      () => source.loadRecentlyReleased('movies', 'Movies', any(), 'movies'),
+    );
+
+    excluded.clear();
+    await vm.refresh();
+    expect(ids(vm), ['recently_released_movies', 'nextUp']);
   });
 
   test('Recently Released keeps its place above later sections', () async {

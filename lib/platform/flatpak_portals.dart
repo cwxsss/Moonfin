@@ -18,26 +18,36 @@ void installSnapPortals() {
   ConnectivityPlatform.instance = PortalConnectivity(_desktopPortal());
 }
 
-DBusRemoteObject _desktopPortal() => DBusRemoteObject(
-  DBusClient.session(),
-  name: 'org.freedesktop.portal.Desktop',
-  path: DBusObjectPath('/org/freedesktop/portal/desktop'),
-);
+DesktopPortal _desktopPortal() => DesktopPortal(DBusClient.session());
+
+/// Keep method calls and signal subscriptions on the same desktop portal.
+class DesktopPortal extends DBusRemoteObject {
+  DesktopPortal(super.client)
+    : super(
+        name: 'org.freedesktop.portal.Desktop',
+        path: DBusObjectPath('/org/freedesktop/portal/desktop'),
+      );
+
+  Stream<DBusSignal> signals(String interface, String name) =>
+      DBusRemoteObjectSignalStream(
+        object: this,
+        interface: interface,
+        name: name,
+      );
+}
 
 class PortalConnectivity extends ConnectivityPlatform {
   PortalConnectivity(this._portal);
 
-  final DBusRemoteObject _portal;
+  final DesktopPortal _portal;
 
   static const _interface = 'org.freedesktop.portal.NetworkMonitor';
 
   @override
-  late final Stream<List<ConnectivityResult>> onConnectivityChanged =
-      DBusRemoteObjectSignalStream(
-        object: _portal,
-        interface: _interface,
-        name: 'changed',
-      ).asyncMap((_) => checkConnectivity()).asBroadcastStream();
+  late final Stream<List<ConnectivityResult>> onConnectivityChanged = _portal
+      .signals(_interface, 'changed')
+      .asyncMap((_) => checkConnectivity())
+      .asBroadcastStream();
 
   @override
   Future<List<ConnectivityResult>> checkConnectivity() async {
@@ -66,10 +76,18 @@ class PortalConnectivity extends ConnectivityPlatform {
   }
 }
 
-class PortalNotifications extends LinuxFlutterLocalNotificationsPlugin {
-  PortalNotifications(this._portal);
+class PortalNotifications extends LinuxFlutterLocalNotificationsPlugin
+    with PortalNotificationActions {
+  PortalNotifications(this.portal);
 
-  final DBusRemoteObject _portal;
+  @override
+  final DesktopPortal portal;
+}
+
+/// The portal protocol is independent of the plugin's native Linux manager.
+mixin PortalNotificationActions
+    implements LinuxFlutterLocalNotificationsPlugin {
+  DesktopPortal get portal;
   StreamSubscription<DBusSignal>? _actions;
 
   static const _interface = 'org.freedesktop.portal.Notification';
@@ -80,25 +98,20 @@ class PortalNotifications extends LinuxFlutterLocalNotificationsPlugin {
     required LinuxInitializationSettings settings,
     DidReceiveNotificationResponseCallback? onDidReceiveNotificationResponse,
   }) async {
-    _actions ??=
-        DBusRemoteObjectSignalStream(
-          object: _portal,
-          interface: _interface,
-          name: 'ActionInvoked',
-        ).listen((signal) {
-          if (signal.signature != DBusSignature('ssav')) return;
-          final id = int.tryParse(signal.values[0].asString());
-          if (id == null || signal.values[1].asString() != _openAction) return;
-          final target = signal.values[2].asVariantArray();
-          onDidReceiveNotificationResponse?.call(
-            NotificationResponse(
-              id: id,
-              payload: target.isEmpty ? null : target.first.asString(),
-              notificationResponseType:
-                  NotificationResponseType.selectedNotification,
-            ),
-          );
-        });
+    _actions ??= portal.signals(_interface, 'ActionInvoked').listen((signal) {
+      if (signal.signature != DBusSignature('ssav')) return;
+      final id = int.tryParse(signal.values[0].asString());
+      if (id == null || signal.values[1].asString() != _openAction) return;
+      final target = signal.values[2].asVariantArray();
+      onDidReceiveNotificationResponse?.call(
+        NotificationResponse(
+          id: id,
+          payload: target.isEmpty ? null : target.first.asString(),
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+        ),
+      );
+    });
     return true;
   }
 
@@ -110,7 +123,7 @@ class PortalNotifications extends LinuxFlutterLocalNotificationsPlugin {
     LinuxNotificationDetails? notificationDetails,
     String? payload,
   }) async {
-    await _portal.callMethod(_interface, 'AddNotification', [
+    await portal.callMethod(_interface, 'AddNotification', [
       DBusString('$id'),
       DBusDict.stringVariant({
         'title': DBusString(title ?? ''),
@@ -123,7 +136,7 @@ class PortalNotifications extends LinuxFlutterLocalNotificationsPlugin {
 
   @override
   Future<void> cancel({required int id}) async {
-    await _portal.callMethod(_interface, 'RemoveNotification', [
+    await portal.callMethod(_interface, 'RemoveNotification', [
       DBusString('$id'),
     ], replySignature: DBusSignature.empty);
   }

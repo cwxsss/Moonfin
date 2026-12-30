@@ -18324,6 +18324,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get playerTransportPosition => 'Uppspelningsknappar';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Visa knapparna för uppspelning, hopp och spolning mitt i videon eller i det nedre fältet';
 

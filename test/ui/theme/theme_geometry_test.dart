@@ -231,13 +231,7 @@ BoxDecoration _rail(WidgetTester tester) =>
             .widget<Container>(
               _in(
                 LeftSidebar,
-                find.byWidgetPredicate(
-                  (w) =>
-                      w is Container &&
-                      w.constraints ==
-                          const BoxConstraints.tightFor(width: 264) &&
-                      w.decoration is BoxDecoration,
-                ),
+                find.byKey(const ValueKey('left-sidebar-rail-surface')),
               ),
             )
             .decoration

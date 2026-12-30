@@ -4495,16 +4495,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                                     Positioned.fill(child: _buildKidsControls())
                                   else ...[
                                     _buildTopOverlay(context),
-                                    if (false)
-                                      Positioned.fill(
-                                        top:
-                                            DeviceHinge.laptopFoldY(context) ??
-                                            0,
-                                        child: Center(
-                                          child:
-                                              _buildCenterTransportControls(),
-                                        ),
-                                      ),
                                     _buildBottomOverlay(context),
                                   ],
                                 ],
@@ -4764,7 +4754,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             if (_isInBrowserPiP)
               ColoredBox(
                 color: Colors.black,
-                // Above the transport in the middle, so the two don't overlap.
+                // Keep the message clear of the transport controls.
                 child: Align(
                   alignment: const Alignment(0, -0.4),
                   child: Text(
@@ -5566,11 +5556,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!_transportDocked)
-                  Transform.translate(
-                    offset: const Offset(0, 20),
-                    child: _buildAboveSeekbarTransportRow(),
-                  ),
+                if (!_transportDocked) _buildAboveSeekbarTransportRow(),
                 _buildSeekbar(),
                 const SizedBox(height: AppSpacing.spaceXs),
                 if (_transportDocked)
@@ -7690,88 +7676,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _buildAboveSeekbarTransportRow() {
-    final hasTrickplay = _trickplayInfo != null && _trickplayInfo!.isValid;
-    if (_isSeeking && hasTrickplay) {
-      return const SizedBox.shrink();
-    }
-    return StreamBuilder<bool>(
-      stream: _state.playingStream,
-      initialData: _state.isPlaying,
-      builder: (context, snap) {
-        final l10n = AppLocalizations.of(context);
-        final isPlaying = _isPlayingShown;
-        final scale = _osdButtonScale;
-
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space2xs),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _controlButton(
-                  Icons.skip_previous_rounded,
-                  onPressed: _manager.previous,
-                  size: 26 * scale,
-                  extent: 42 * scale,
-                  tooltip: l10n.playerTooltipPrevious,
-                ),
-                SizedBox(width: 8 * scale),
-                _controlButton(
-                  seekBackIcon(_prefs.get(UserPreferences.skipBackLength)),
-                  onPressed: () =>
-                      _seekRelative(-_prefs.get(UserPreferences.skipBackLength)),
-                  size: 28 * scale,
-                  extent: 46 * scale,
-                  tooltip: _tooltipMessage(
-                    l10n.playerTooltipSeekBack,
-                    shortcut: 'Left',
-                  ),
-                ),
-                SizedBox(width: 12 * scale),
-                _controlButton(
-                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  onPressed: () =>
-                      isPlaying ? _manager.pause() : _resumeWithConfiguredRewind(),
-                  size: 38 * scale,
-                  extent: 56 * scale,
-                  focusNode: _primaryPlayFocus,
-                  tooltip: _tooltipMessage(
-                    isPlaying ? l10n.pause : l10n.play,
-                    shortcut: 'Space',
-                  ),
-                ),
-                SizedBox(width: 12 * scale),
-                _controlButton(
-                  seekForwardIcon(_prefs.get(UserPreferences.skipForwardLength)),
-                  onPressed: () =>
-                      _seekRelative(_prefs.get(UserPreferences.skipForwardLength)),
-                  size: 28 * scale,
-                  extent: 46 * scale,
-                  tooltip: _tooltipMessage(
-                    l10n.playerTooltipSeekForward,
-                    shortcut: 'Right',
-                  ),
-                ),
-                SizedBox(width: 8 * scale),
-                _controlButton(
-                  Icons.skip_next_rounded,
-                  onPressed: _manager.next,
-                  size: 26 * scale,
-                  extent: 42 * scale,
-                  tooltip: l10n.next,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCenterTransportControls() {
-    // Hide the center controls while scrubbing with a trickplay preview so the
-    // preview is not covered by the play and pause buttons.
+    // Keep the trickplay preview clear while scrubbing.
     final hasTrickplay = _trickplayInfo != null && _trickplayInfo!.isValid;
     if (_isSeeking && hasTrickplay) {
       return const SizedBox.shrink();
@@ -7783,7 +7688,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         final l10n = AppLocalizations.of(context);
         final isPlaying = _isPlayingShown;
 
-        return osdCenterTransport(
+        return osdAboveSeekbarTransport(
           _osdButtonScale,
           (button, size, extent) => switch (button) {
             OsdTransportButton.previous => _controlButton(

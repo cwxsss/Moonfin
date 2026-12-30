@@ -31,6 +31,8 @@ void main() {
               return true;
             case 'setFullScreen':
               fullscreen = (call.arguments as Map)['isFullScreen'] as bool;
+              calls.add('setFullScreen:$fullscreen');
+              return null;
             case 'setTitleBarStyle':
               calls.add(
                 'setTitleBarStyle:${(call.arguments as Map)['titleBarStyle']}',
@@ -48,41 +50,45 @@ void main() {
           ),
     );
 
+    // Repeated requests must not overwrite the pre-fullscreen window state.
     await FullscreenHelper.setFullscreen(true);
+    await FullscreenHelper.setFullscreen(true);
+    await FullscreenHelper.setFullscreen(false);
     await FullscreenHelper.setFullscreen(false);
     return calls;
   }
 
-  test('a maximized window is never restored on Windows', () async {
+  test('Windows restores the title bar and prior maximized state', () async {
     expect(
       await enterAndLeaveFullscreen(TargetPlatform.windows, maximized: true),
       [
         'setTitleBarStyle:hidden',
-        'setFullScreen',
-        'setFullScreen',
+        'setFullScreen:true',
+        'setFullScreen:false',
         'setTitleBarStyle:normal',
+        'maximize',
       ],
     );
   });
 
-  test('an unmaximized window just goes fullscreen on Windows', () async {
+  test('Windows restores the title bar without maximizing a normal window', () async {
     expect(
       await enterAndLeaveFullscreen(TargetPlatform.windows, maximized: false),
-      ['setFullScreen', 'setFullScreen'],
+      ['setFullScreen:true', 'setFullScreen:false', 'setTitleBarStyle:normal'],
     );
   });
 
   test('a zoomed window is never unzoomed on macOS', () async {
     expect(
       await enterAndLeaveFullscreen(TargetPlatform.macOS, maximized: true),
-      ['setFullScreen', 'setFullScreen'],
+      ['setFullScreen:true', 'setFullScreen:false'],
     );
   });
 
   test('a maximized window is still restored on Linux', () async {
     expect(
       await enterAndLeaveFullscreen(TargetPlatform.linux, maximized: true),
-      ['unmaximize', 'setFullScreen', 'setFullScreen', 'maximize'],
+      ['unmaximize', 'setFullScreen:true', 'setFullScreen:false', 'maximize'],
     );
   });
 

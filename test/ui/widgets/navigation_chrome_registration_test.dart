@@ -353,6 +353,32 @@ void main() {
       expect(_focusedLabel(), 'LeftSidebarHome');
     }, variant: linux);
 
+    for (final autoExpand in [false, true]) {
+      testWidgets('mouse entry respects auto-expand = $autoExpand', (
+        tester,
+      ) async {
+        await GetIt.instance<UserPreferences>().set(
+          UserPreferences.autoExpandSidebarOnHover,
+          autoExpand,
+        );
+        await tester.pumpWidget(_webLikeHost());
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(600, 400));
+        await mouse.moveTo(const Offset(20, 40));
+        await tester.pumpAndSettle();
+        expect(LeftSidebar.isExpandedNotifier.value, autoExpand);
+        if (!autoExpand) {
+          await tester.tap(find.byIcon(Icons.menu_rounded));
+          await tester.pumpAndSettle();
+          expect(LeftSidebar.isExpandedNotifier.value, isTrue);
+        }
+        await mouse.moveTo(const Offset(600, 400));
+        await tester.pumpAndSettle();
+        expect(LeftSidebar.isExpandedNotifier.value, isFalse);
+        await mouse.removePointer();
+      }, variant: linux);
+    }
+
     testWidgets('a mouse user gets no focus highlight', (tester) async {
       await _openDesktopSidebar(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);

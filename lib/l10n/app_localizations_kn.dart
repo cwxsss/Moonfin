@@ -18247,6 +18247,13 @@ class AppLocalizationsKn extends AppLocalizations {
   String get playerTransportPosition => 'Play buttons';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Show play, skip and seek in the middle of the video or docked in the bottom bar';
 

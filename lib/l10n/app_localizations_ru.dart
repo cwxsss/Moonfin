@@ -18407,6 +18407,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get playerTransportPosition => 'Кнопки воспроизведения';
 
   @override
+  String get playerTransportAboveBar => 'Above progress bar';
+
+  @override
+  String get playerTransportBarDescription =>
+      'Show play, skip and seek above the progress bar or dock them in the bottom bar';
+
+  @override
   String get playerTransportPositionDescription =>
       'Размещать кнопки запуска и перемотки по центру экрана или в нижней панели';
 

@@ -3177,7 +3177,7 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    testWidgets('a desktop transport sits on screen or docks in the row', (
+    testWidgets('desktop controls sit just above the seek bar or dock below it', (
       tester,
     ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -3192,10 +3192,10 @@ void main() {
       await pumpPlayer(tester, controller);
       expect(controller.scene, SettingsPreviewScene.player);
       final previous = find.byIcon(Icons.skip_previous_rounded);
-      expect(
-        tester.getCenter(previous).dy,
-        lessThan(tester.getRect(find.byType(Slider)).top),
-      );
+      final bar = tester.getRect(find.byType(Slider));
+      final previousY = tester.getCenter(previous).dy;
+      expect(previousY, lessThan(bar.top));
+      expect(bar.center.dy - previousY, inExclusiveRange(0, 100));
       for (final icon in [
         Icons.arrow_back,
         Icons.picture_in_picture_alt_rounded,
@@ -3219,6 +3219,34 @@ void main() {
       expect(
         tester.getCenter(previous).dx,
         lessThan(tester.getCenter(find.byIcon(Icons.favorite_border)).dx),
+      );
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('the Apple preview follows the selected player', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
+      final controller = SettingsPreviewController()
+        ..focus(
+          const SettingsPreviewEntry(
+            title: 'Transport',
+            prefKey: 'pref_player_transport_position',
+          ),
+        );
+      await prefs.set(UserPreferences.applePlayerUi, ApplePlayerUi.native);
+      await pumpPlayer(tester, controller);
+      final previous = find.byIcon(Icons.skip_previous_rounded);
+      final nativeY = tester.getCenter(previous).dy;
+
+      await prefs.set(UserPreferences.applePlayerUi, ApplePlayerUi.flutter);
+      await pumpPlayer(tester, controller);
+      final flutterY = tester.getCenter(previous).dy;
+      expect(flutterY, greaterThan(nativeY));
+      expect(
+        tester.getCenter(find.byType(Slider)).dy - flutterY,
+        inExclusiveRange(0, 100),
       );
       debugDefaultTargetPlatformOverride = null;
     });

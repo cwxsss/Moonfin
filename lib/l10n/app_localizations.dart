@@ -31356,6 +31356,18 @@ abstract class AppLocalizations {
   /// **'Play buttons'**
   String get playerTransportPosition;
 
+  /// Option that places the video transport directly above the progress bar
+  ///
+  /// In en, this message translates to:
+  /// **'Above progress bar'**
+  String get playerTransportAboveBar;
+
+  /// Position choices for the Flutter video player's transport controls
+  ///
+  /// In en, this message translates to:
+  /// **'Show play, skip and seek above the progress bar or dock them in the bottom bar'**
+  String get playerTransportBarDescription;
+
   /// Settings description for where the video player's play buttons sit
   ///
   /// In en, this message translates to:

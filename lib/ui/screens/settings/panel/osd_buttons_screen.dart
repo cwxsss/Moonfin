@@ -10,6 +10,7 @@ class _OsdButtonsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final native = useNativeApplePlayer();
     final hint = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -25,11 +26,15 @@ class _OsdButtonsScreen extends StatelessWidget {
                 EnumPreferenceTile<PlayerTransportPosition>(
                   preference: UserPreferences.playerTransportPosition,
                   title: l10n.playerTransportPosition,
-                  description: l10n.playerTransportPositionDescription,
+                  description: native
+                      ? l10n.playerTransportPositionDescription
+                      : l10n.playerTransportBarDescription,
                   icon: Icons.play_circle_outline,
                   labelOf: (v) => switch (v) {
                     PlayerTransportPosition.onScreen =>
-                      l10n.playerTransportOnScreen,
+                      native
+                          ? l10n.playerTransportOnScreen
+                          : l10n.playerTransportAboveBar,
                     PlayerTransportPosition.docked => l10n.playerTransportDocked,
                   },
                 ),

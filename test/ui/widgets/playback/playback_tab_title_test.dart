@@ -21,7 +21,11 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  Future<void> pumpApp(WidgetTester tester, {ThemeData? theme}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    ThemeData? theme,
+    Locale locale = const Locale('en'),
+  }) async {
     tabTitles = [];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -43,7 +47,8 @@ void main() {
         theme: theme,
         onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: const [Locale('en')],
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => PlaybackTabTitle(child: child!),
         home: const SizedBox(),
       ),
@@ -61,8 +66,22 @@ void main() {
   testWidgets('the tab shows the app name while nothing plays', (tester) async {
     await pumpApp(tester);
 
-    expect(tabTitles.last, 'Moonfin');
+    expect(tabTitles.last, 'xcplay');
   });
+
+  for (final locale in const [
+    Locale('zh'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+  ]) {
+    testWidgets('the $locale tab keeps the Chinese name during playback', (
+      tester,
+    ) async {
+      await pumpApp(tester, locale: locale);
+      expect(tabTitles.last, '小褚播放器');
+      await play(tester, {'Id': 'film', 'Name': 'Hamilton', 'Type': 'Movie'});
+      expect(tabTitles.last, 'Hamilton - 小褚播放器');
+    });
+  }
 
   testWidgets('a theme with a translucent surface still names the tab', (
     tester,
@@ -74,7 +93,7 @@ void main() {
       ),
     );
 
-    expect(tabTitles.last, 'Moonfin');
+    expect(tabTitles.last, 'xcplay');
   });
 
   testWidgets('the tab is named after the film that is playing', (
@@ -83,7 +102,7 @@ void main() {
     await pumpApp(tester);
     await play(tester, {'Id': 'film', 'Name': 'Hamilton', 'Type': 'Movie'});
 
-    expect(tabTitles.last, 'Hamilton - Moonfin');
+    expect(tabTitles.last, 'Hamilton - xcplay');
   });
 
   testWidgets('an episode carries its series name', (tester) async {
@@ -95,7 +114,7 @@ void main() {
       'SeriesName': 'Severance',
     });
 
-    expect(tabTitles.last, 'Severance - Good News About Hell - Moonfin');
+    expect(tabTitles.last, 'Severance - Good News About Hell - xcplay');
   });
 
   testWidgets('the app name comes back once playback stops', (tester) async {
@@ -105,6 +124,6 @@ void main() {
     manager.state.setPlaying(false);
     await tester.pumpAndSettle();
 
-    expect(tabTitles.last, 'Moonfin');
+    expect(tabTitles.last, 'xcplay');
   });
 }

@@ -17047,6 +17047,14 @@
     "@playerTransportPosition": {
         "description": "Settings label for where the play, skip and seek buttons sit in the video player"
     },
+    "playerTransportAboveBar": "进度条上方",
+    "@playerTransportAboveBar": {
+        "description": "Option that places the video transport directly above the progress bar"
+    },
+    "playerTransportBarDescription": "将播放、切集和快进快退按钮放在进度条上方，或停靠在底部栏中",
+    "@playerTransportBarDescription": {
+        "description": "Position choices for the Flutter video player's transport controls"
+    },
     "playerTransportPositionDescription": "将播放、跳过和定位进度按钮显示在视频中央，或停靠在底部栏中",
     "@playerTransportPositionDescription": {
         "description": "Settings description for where the video player's play buttons sit"

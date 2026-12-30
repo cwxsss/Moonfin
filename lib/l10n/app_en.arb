@@ -18131,6 +18131,14 @@
     "@playerTransportPosition": {
         "description": "Settings label for where the play, skip and seek buttons sit in the video player"
     },
+    "playerTransportAboveBar": "Above progress bar",
+    "@playerTransportAboveBar": {
+        "description": "Option that places the video transport directly above the progress bar"
+    },
+    "playerTransportBarDescription": "Show play, skip and seek above the progress bar or dock them in the bottom bar",
+    "@playerTransportBarDescription": {
+        "description": "Position choices for the Flutter video player's transport controls"
+    },
     "playerTransportPositionDescription": "Show play, skip and seek in the middle of the video or docked in the bottom bar",
     "@playerTransportPositionDescription": {
         "description": "Settings description for where the video player's play buttons sit"
