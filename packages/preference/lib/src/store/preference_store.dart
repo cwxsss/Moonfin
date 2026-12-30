@@ -188,6 +188,9 @@ class PreferenceStore {
 
   Set<String> get keys => _requirePrefs.getKeys();
 
+  /// Reads a stored value without guessing its type or applying defaults.
+  Object? getRaw(String key) => _requirePrefs.get(key);
+
   static final _versionKey = 'store_version';
 
   Future<void> runMigrations(

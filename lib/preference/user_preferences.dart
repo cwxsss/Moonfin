@@ -567,6 +567,8 @@ class UserPreferences extends ChangeNotifier {
     // Per account but never synced: Mine or Everyone on the Recordings
     // screen, which only means something for that user on that server.
     'pref_livetv_recordings_scope',
+    // Per account but never synced: the Favorites tab last open here.
+    'favorites_last_tab',
     // Newly synced settings. Anything that goes to the server profile has to be stored
     // per server and user, or one server's value is read back on the next.
     'all_genres_image_type',
@@ -1130,6 +1132,11 @@ class UserPreferences extends ChangeNotifier {
     await _store.set(pref, value);
     notifyListeners();
   }
+
+  /// [set] without telling the listeners, for a value only one screen reads.
+  /// Telling them reloads the libraries and looks for settings to sync.
+  Future<void> setQuietly<T>(Preference<T> pref, T value) =>
+      _store.set(getEffectivePreference(pref), value);
 
   /// set pref if it doesn't exist, scoped to the active profile
   void _setIfMissing<T>(Preference<T> pref, T value) {
@@ -4980,8 +4987,9 @@ class UserPreferences extends ChangeNotifier {
     values: ImageType.values,
   );
 
-  static EnumPreference<FavoriteTypeFilter> favoriteTypeFilter = EnumPreference(
-    key: 'favorites_type_filter',
+  /// The tab the Favorites page opens on. It stays at all until one is picked.
+  static final lastFavoritesTab = EnumPreference(
+    key: 'favorites_last_tab',
     defaultValue: FavoriteTypeFilter.all,
     values: FavoriteTypeFilter.values,
   );
@@ -5563,45 +5571,56 @@ class UserPreferences extends ChangeNotifier {
 
     return result;
   }
-  /// 导出所有用户配置为格式化 JSON 字符串
+
+  // 登录和设备状态与本机绑定，旧版备份也不能覆盖这些记录。
+  static bool _canBackUp(String key) {
+    final name = key.toLowerCase();
+    if (name.isEmpty ||
+        const {
+          'authentication_store_json',
+          'authentication_store',
+          'last_playback_session',
+          'device_id',
+          'store_version',
+          'moonfin_art_hosts',
+          'pref_last_server_id',
+          'pref_last_user_id',
+          'pref_auto_login_server_id',
+          'pref_auto_login_user_id',
+          'pref_always_authenticate',
+          'pending_crash_reports',
+          'pending_ratings_v1',
+          'recent_searches_v1',
+        }.contains(name) ||
+        name.startsWith('device_capability_') ||
+        name.startsWith('seerr_server_url_') ||
+        name.contains('_pin_')) {
+      return false;
+    }
+    final compact = name.replaceAll(RegExp('[_-]'), '');
+    return !const [
+      'token',
+      'password',
+      'secret',
+      'credential',
+      'apikey',
+      'clientcert',
+      'cookie',
+    ].any(compact.contains);
+  }
+
+  /// 导出本地偏好，保留 SharedPreferences 中的实际类型。
   String exportPreferencesJson() {
     final map = <String, dynamic>{};
     for (final key in _store.keys) {
-      final lk = key.toLowerCase();
-      // 过滤临时敏感数据与凭证
-      if (lk.contains('token') ||
-          lk.contains('password') ||
-          lk.contains('secret') ||
-          lk.contains('credential')) {
-        continue;
+      if (!_canBackUp(key)) continue;
+      final value = _store.getRaw(key);
+      if (value is bool ||
+          value is String ||
+          (value is num && value.isFinite) ||
+          (value is List && value.every((item) => item is String))) {
+        map[key] = value;
       }
-      try {
-        final b = _store.getBool(key);
-        if (b != null) {
-          map[key] = b;
-          continue;
-        }
-        final i = _store.getInt(key);
-        if (i != null) {
-          map[key] = i;
-          continue;
-        }
-        final d = _store.getDouble(key);
-        if (d != null) {
-          map[key] = d;
-          continue;
-        }
-        final sl = _store.getStringList(key);
-        if (sl != null) {
-          map[key] = sl;
-          continue;
-        }
-        final s = _store.getString(key);
-        if (s != null) {
-          map[key] = s;
-          continue;
-        }
-      } catch (_) {}
     }
     final result = {
       'app': 'Moonfin',
@@ -5615,44 +5634,37 @@ class UserPreferences extends ChangeNotifier {
   /// 从 JSON 字符串还原并导入配置
   Future<int> importPreferencesJson(String jsonString) async {
     final decoded = jsonDecode(jsonString);
-    final Map<String, dynamic> prefsMap;
-    if (decoded is Map<String, dynamic>) {
-      if (decoded.containsKey('preferences') &&
-          decoded['preferences'] is Map<String, dynamic>) {
-        prefsMap = decoded['preferences'] as Map<String, dynamic>;
-      } else {
-        prefsMap = decoded;
-      }
-    } else {
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('无效的配置格式');
+    }
+    final prefsMap = decoded.containsKey('preferences')
+        ? decoded['preferences']
+        : decoded;
+    if (prefsMap is! Map<String, dynamic>) {
       throw const FormatException('无效的配置格式');
     }
 
-    var count = 0;
+    final writes = <Future<bool>>[];
     for (final entry in prefsMap.entries) {
       final key = entry.key;
+      if (!_canBackUp(key)) continue;
       final val = entry.value;
-      if (val == null) continue;
-
       if (val is bool) {
-        _store.setBool(key, val);
-        count++;
+        writes.add(_store.setBool(key, val));
       } else if (val is int) {
-        _store.setInt(key, val);
-        count++;
-      } else if (val is double) {
-        _store.setDouble(key, val);
-        count++;
+        writes.add(_store.setInt(key, val));
+      } else if (val is double && val.isFinite) {
+        writes.add(_store.setDouble(key, val));
       } else if (val is String) {
-        _store.setString(key, val);
-        count++;
-      } else if (val is List) {
-        _store.setStringList(key, val.map((e) => e.toString()).toList());
-        count++;
+        writes.add(_store.setString(key, val));
+      } else if (val is List && val.every((item) => item is String)) {
+        writes.add(_store.setStringList(key, val.cast<String>().toList()));
       }
     }
 
-    await flushPendingWrites();
-    notifyListeners();
+    final results = await Future.wait(writes);
+    final count = results.where((saved) => saved).length;
+    if (count > 0) notifyListeners();
     return count;
   }
 }

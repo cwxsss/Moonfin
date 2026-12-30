@@ -110,11 +110,11 @@ class _SettingsBackupDialogState extends State<SettingsBackupDialog>
 
     try {
       final count = await _prefs.importPreferencesJson(text);
-      homeRefreshBus.request(newMediaBar: true);
+      if (count > 0) homeRefreshBus.request(newMediaBar: true);
       if (!mounted) return;
       setState(() {
-        _statusMessage = '成功导入并应用了 $count 项个性化配置！';
-        _isSuccess = true;
+        _statusMessage = count > 0 ? '已恢复 $count 项个性化配置' : '未恢复任何配置，请检查备份内容';
+        _isSuccess = count > 0;
       });
     } catch (e) {
       if (!mounted) return;
@@ -184,7 +184,7 @@ class _SettingsBackupDialogState extends State<SettingsBackupDialog>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(
-                          '当前客户端的所有自定义偏好（媒体库显隐、界面缩放、播放器偏好、主题等）已打包：',
+                          '备份包含界面缩放、播放器和主题等本地偏好，不含登录凭据、API 密钥和服务器端的媒体库设置。',
                           style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         const SizedBox(height: 8),

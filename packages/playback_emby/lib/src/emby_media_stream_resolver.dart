@@ -94,7 +94,7 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
     }
     var playbackInfo = info ?? await fetchPlaybackInfo(null);
 
-    var source = _selectBestSource(playbackInfo.mediaSources, preferredId: resolvedMediaSourceId);
+    var source = PlaybackMediaSource.selectBest(playbackInfo.mediaSources, preferredId: resolvedMediaSourceId);
 
     // The same placeholder reached through an item that came without its
     // sources: the server hands back a source with no streams that it can only
@@ -112,7 +112,7 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
             .toList();
         if (probed.isNotEmpty) {
           playbackInfo = retry;
-          source = _selectBestSource(probed);
+          source = PlaybackMediaSource.selectBest(probed);
         }
       } catch (_) {}
     }
@@ -121,6 +121,7 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
       itemId,
       source,
       enableDirectPlay: enableDirectPlay,
+      enableDirectStream: enableDirectStream,
     );
 
     if (playMethod == StreamPlayMethod.transcode || playMethod == StreamPlayMethod.directStream) {
@@ -242,28 +243,11 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
     return '$url${separator}api_key=${Uri.encodeComponent(token)}';
   }
 
-  PlaybackMediaSource _selectBestSource(
-    List<PlaybackMediaSource> sources, {
-    String? preferredId,
-  }) {
-    if (preferredId != null) {
-      final preferred = sources.where((s) => s.id == preferredId).firstOrNull;
-      if (preferred != null) return preferred;
-    }
-    PlaybackMediaSource? directStream;
-    PlaybackMediaSource? transcode;
-    for (final s in sources) {
-      if (s.supportsDirectPlay) return s;
-      directStream ??= s.supportsDirectStream ? s : null;
-      transcode ??= s.supportsTranscoding ? s : null;
-    }
-    return directStream ?? transcode ?? sources.first;
-  }
-
   (String, StreamPlayMethod) _resolveStreamUrl(
     String itemId,
     PlaybackMediaSource source, {
-    bool enableDirectPlay = true,
+    required bool enableDirectPlay,
+    required bool enableDirectStream,
   }) {
     final remotePath = source.path;
     final isManagedLiveStream =
@@ -295,19 +279,25 @@ class EmbyMediaStreamResolver implements MediaStreamResolver {
       }
     }
 
-    if (source.supportsDirectPlay) {
+    if (enableDirectPlay && source.supportsDirectPlay) {
       return (
         _client.playbackApi.getStreamUrl(itemId, mediaSourceId: source.id),
         StreamPlayMethod.directPlay,
       );
     }
-    if (source.supportsDirectStream && source.directStreamUrl != null) {
+    // With no transcode to give, a refused direct stream is still the best
+    // answer, and the only one that names a channel's live stream.
+    final canTranscode =
+        source.supportsTranscoding && source.transcodingUrl != null;
+    if ((enableDirectStream || !canTranscode) &&
+        source.supportsDirectStream &&
+        source.directStreamUrl != null) {
       return (
         '${_client.baseUrl}${source.directStreamUrl}',
         StreamPlayMethod.directStream,
       );
     }
-    if (source.supportsTranscoding && source.transcodingUrl != null) {
+    if (canTranscode) {
       return (
         '${_client.baseUrl}${source.transcodingUrl}',
         StreamPlayMethod.transcode,
