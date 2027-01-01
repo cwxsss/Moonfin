@@ -1727,9 +1727,12 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                             ],
                           )
                         : null,
-                    onPressed: () => setState(
-                      () => _librariesExpanded = !_librariesExpanded,
-                    ),
+                    onPressed: () {
+                      if (PlatformDetection.useDesktopUi && !_isExpanded) {
+                        _expand();
+                      }
+                      setState(() => _librariesExpanded = !_librariesExpanded);
+                    },
                   ),
                   AnimatedSize(
                     key: const ValueKey('sidebar-libraries-children'),
@@ -1740,7 +1743,8 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
                             children: navLibraries
                                 .map(
                                   (lib) => _SidebarLibraryItem(
-                                    key: ObjectKey(lib.id),
+                                    key: ValueKey((lib.serverId, lib.id)),
+                                    icon: libraryIcon(lib),
                                     label: lib.name,
                                     baseColor: nextLibrarySidebarColor(),
                                     showLabel: _showLabels,
@@ -2210,6 +2214,7 @@ class _SidebarItemState extends State<_SidebarItem> {
 }
 
 class _SidebarLibraryItem extends StatefulWidget {
+  final IconData icon;
   final String label;
   final bool showLabel;
   final VoidCallback onPressed;
@@ -2218,6 +2223,7 @@ class _SidebarLibraryItem extends StatefulWidget {
 
   const _SidebarLibraryItem({
     super.key,
+    required this.icon,
     required this.label,
     required this.showLabel,
     required this.onPressed,
@@ -2260,6 +2266,12 @@ class _SidebarLibraryItemState extends State<_SidebarLibraryItem> {
         (desktopSidebar && _isHovered) ||
         InputModeTracker.showFocusVisuals(context, _isFocused);
     final tvFocused = PlatformDetection.isTV && _isFocused;
+    final iconSize = desktopSidebar ? 24.0 : 22.0;
+    final fgColor = tvFocused
+        ? Colors.black
+        : highlighted
+        ? (useBaseForFocus ? baseColor : focusColor)
+        : baseColor;
     Widget itemWidget = Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
       child: MouseRegion(
@@ -2282,8 +2294,8 @@ class _SidebarLibraryItemState extends State<_SidebarLibraryItem> {
               duration: const Duration(milliseconds: 150),
               height: desktopSidebar ? 40 : 36,
               padding: EdgeInsets.only(
-                left: desktopSidebar ? 64 : 58,
-                right: 18,
+                left: desktopSidebar ? 24 : 18,
+                right: desktopSidebar ? 8 : 12,
               ),
               decoration: BoxDecoration(
                 color: tvFocused
@@ -2297,22 +2309,38 @@ class _SidebarLibraryItemState extends State<_SidebarLibraryItem> {
                     ? AppRadius.circular(24)
                     : BorderRadius.zero,
               ),
-              alignment: Alignment.centerLeft,
-              child: widget.showLabel
-                  ? Text(
-                      widget.label,
-                      style: TextStyle(
-                        color: tvFocused
-                            ? Colors.black
-                            : highlighted
-                            ? (useBaseForFocus ? baseColor : focusColor)
-                            : baseColor,
-                        fontSize: desktopSidebar ? 15 : 13,
-                        fontWeight: FontWeight.w500,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 32,
+                    child: AdaptiveIcon(
+                      widget.icon,
+                      size: iconSize,
+                      color: fgColor,
+                    ),
+                  ),
+                  if (widget.showLabel) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Tooltip(
+                        message: widget.label,
+                        excludeFromSemantics: true,
+                        waitDuration: const Duration(milliseconds: 500),
+                        child: Text(
+                          widget.label,
+                          style: TextStyle(
+                            color: fgColor,
+                            fontSize: desktopSidebar ? 15 : 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    )
-                  : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),

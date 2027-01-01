@@ -218,6 +218,35 @@ void main() {
     prefs.dispose();
   });
 
+  test('controls lift text without replacing the saved subtitle position', () async {
+    await backend.configureSubtitleStyle(verticalOffset: 0.05);
+    expect(properties['sub-margin-y'], '36');
+    await backend.setControlsSubtitleInset(0.2);
+    expect(properties['sub-margin-y'], '144');
+    await backend.configureSubtitleStyle(fontSize: 30, verticalOffset: 0.1);
+    expect(properties['sub-margin-y'], '144');
+    await backend.setControlsSubtitleInset(0);
+    expect(properties['sub-margin-y'], '72');
+    await backend.configureSubtitleStyle(verticalOffset: 0.3);
+    await backend.setControlsSubtitleInset(0.2);
+    expect(properties['sub-margin-y'], '216');
+  });
+
+  test('rapid control changes restore the last margin and both subtitle tracks', () async {
+    await backend.configureSubtitleStyle(verticalOffset: 0.05);
+    await selectPair();
+    final original = position();
+    await backend.setControlsSubtitleInset(0.2);
+    expect(properties['sub-margin-y'], '144');
+    await Future.wait([
+      backend.setControlsSubtitleInset(0.15),
+      backend.setControlsSubtitleInset(0.25),
+      backend.setControlsSubtitleInset(0),
+    ]);
+    expect(properties['sub-margin-y'], '36');
+    expect(position(), original);
+  });
+
   test('audio startup does not require a native player', () async {
     final other = _Player(platform: _NonNativePlatform());
     final second = MediaKitPlayerBackend.forTesting(other, prefs);

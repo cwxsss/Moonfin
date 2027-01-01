@@ -46,6 +46,7 @@ import '../../widgets/merged_copy_picker.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/focus/context_menu_sheet.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../../widgets/seerr/seerr_image_urls.dart';
 import '../../widgets/sliding_pill_tabs.dart';
 import '../../widgets/skeleton/skeleton_library_grid.dart';
 
@@ -101,7 +102,6 @@ class _SearchScreenState extends State<SearchScreen>
   late final RecentSearchesStore _recentSearchesStore;
   late final UserPreferences _userPreferences;
   List<String> _recentSearches = const [];
-  static const _tmdbPosterBase = 'https://image.tmdb.org/t/p/w342';
   int _selectedTab = 0;
   String? _tabSelectionQuery;
   // Whether the user picked a tab for the current query.
@@ -1766,7 +1766,7 @@ class _SearchScreenState extends State<SearchScreen>
       title: item.displayTitle,
       subtitle: yearStr,
       imageUrl: item.posterPath != null
-          ? '$_tmdbPosterBase${item.posterPath}'
+          ? seerrImageUrl(seerrPosterBase, item.posterPath!)
           : null,
       width: width,
       aspectRatio: 2 / 3,

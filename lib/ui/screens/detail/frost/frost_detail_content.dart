@@ -561,7 +561,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       ? (
           title: item.name,
           imageUrl: switch (item.rawData['PosterPath']) {
-            final String path when path.isNotEmpty => '$seerrPosterBase$path',
+            final String path when path.isNotEmpty => seerrImageUrl(
+              seerrPosterBase,
+              path,
+            ),
             _ => null,
           },
           seerrStatus: item.seerrStatus ?? SeerrMediaStatus.unknown,
@@ -616,7 +619,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           title: item.title ?? item.name ?? '',
           imageUrl: item.posterPath == null
               ? null
-              : '$seerrPosterBase${item.posterPath}',
+              : seerrImageUrl(seerrPosterBase, item.posterPath!),
           seerrStatus: item.mediaInfo?.status ?? SeerrMediaStatus.unknown,
           open: () => context.push(
             Destinations.seerrMedia(
@@ -2235,7 +2238,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         child: Row(
           children: [
             _thumb(
-              poster == null ? null : '$seerrPosterBase$poster',
+              poster == null ? null : seerrImageUrl(seerrPosterBase, poster),
               width: phone ? 56 : 72,
               radius: phone ? 12 : 16,
               aspect: 2 / 3,

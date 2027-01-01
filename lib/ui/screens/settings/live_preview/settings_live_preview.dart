@@ -1315,7 +1315,8 @@ class _PlayerControls extends StatelessWidget {
     return AppSpacing.spaceSm +
         osdRowButtonSize(landscape: landscape).extent * _scale(context) +
         // osdDockedTransport pads itself 8 above and below.
-        (PlatformDetection.isTV || _docked(context) ? 16 : 0) +
+        (!usesDesktopPlayerBar && (PlatformDetection.isTV || _docked(context))
+            ? 16 : 0) +
         AppSpacing.spaceXs +
         timeRow() +
         // The slider is as tall as its thumb's overlay.
@@ -1371,6 +1372,13 @@ class _PlayerControls extends StatelessWidget {
     final extras = osdButtonRow(
       landscape: landscape,
       extent: extent,
+      desktopTransport: usesDesktopPlayerBar && docked
+          ? osdDockedTransport(
+              landscape: landscape,
+              scale: scale,
+              build: transport,
+            )
+          : null,
       buttons: [
         for (final osd in osdButtonLayout.ordered(
           OsdButton.values,
@@ -1521,7 +1529,8 @@ class _PlayerControls extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: Color(0x4D000000)),
+        if (!usesDesktopPlayerBar)
+          const ColoredBox(color: Color(0x4D000000)),
         Positioned(
           top: 0,
           left: 0,
@@ -1533,13 +1542,7 @@ class _PlayerControls extends StatelessWidget {
               right: AppSpacing.spaceLg,
               bottom: AppSpacing.spaceMd,
             ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black87, Colors.transparent],
-              ),
-            ),
+            decoration: osdEdgeGradient(top: true),
             child: Row(
               children: [
                 if (!PlatformDetection.useLeanbackUi && !tv)
@@ -1548,6 +1551,8 @@ class _PlayerControls extends StatelessWidget {
                 Expanded(child: title),
                 if (VideoMiniPlayerController.isSupported)
                   iconButton(Icons.picture_in_picture_alt_rounded, 30 * scale),
+                if (usesDesktopPlayerBar)
+                  iconButton(Icons.fullscreen_rounded, 26 * scale),
                 if (PlatformDetection.useMobileUi &&
                     previewValue(context, UserPreferences.osdLockEnabled))
                   iconButton(Icons.lock_outline, 22),
@@ -1596,13 +1601,7 @@ class _PlayerControls extends StatelessWidget {
                   left: AppSpacing.spaceLg,
                   right: AppSpacing.spaceLg,
                 ),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Colors.black87, Colors.transparent],
-                  ),
-                ),
+                decoration: osdEdgeGradient(top: false),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1610,7 +1609,7 @@ class _PlayerControls extends StatelessWidget {
                       osdAboveSeekbarTransport(scale, transport),
                     seekBar,
                     const SizedBox(height: AppSpacing.spaceXs),
-                    if (tv || docked)
+                    if (tv || (docked && !usesDesktopPlayerBar))
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

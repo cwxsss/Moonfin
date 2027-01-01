@@ -4082,6 +4082,51 @@ class MediaKitPlayerBackend extends PlayerBackend
   String? _lastFontFamily;
   bool _assScaleWritten = false;
 
+  double _controlsSubtitleInset = 0;
+  Future<void>? _pendingMarginWrite;
+
+  int get _subtitleMargin {
+    final saved = _lastVerticalOffset ?? 0.04;
+    final lift = _controlsSubtitleInset > 0 && _controlsSubtitleInset > saved;
+    return (720 * (lift ? _controlsSubtitleInset : saved)).round();
+  }
+
+  /// Temporary, in viewport fractions. Keep the profile value intact so a
+  /// style refresh or an SDR/HDR change can't bake the controls into it.
+  Future<void> setControlsSubtitleInset(double fraction) async {
+    if (_isDisposed || !fraction.isFinite) return;
+    final previous = _subtitleMargin;
+    _controlsSubtitleInset = fraction.clamp(0.0, 0.5);
+    final native = _player.platform;
+    if (_lastVerticalOffset == null ||
+        previous == _subtitleMargin ||
+        native is! NativePlayer) {
+      return;
+    }
+    await _writeSubtitleMargin(native);
+    if (!_isDisposed && _secondarySubtitleRequested &&
+        fraction == _controlsSubtitleInset) {
+      await _refreshStackedSecondaryPosition(force: true);
+    }
+  }
+
+  // Coalesce animation frames if mpv is still processing a previous write.
+  Future<void> _writeSubtitleMargin(NativePlayer native) {
+    return _pendingMarginWrite ??= _flushSubtitleMargin(native);
+  }
+
+  Future<void> _flushSubtitleMargin(NativePlayer native) async {
+    try {
+      int margin;
+      do {
+        margin = _subtitleMargin;
+        await _nativeSetProperty(native, 'sub-margin-y', '$margin');
+      } while (!_isDisposed && margin != _subtitleMargin);
+    } finally {
+      _pendingMarginWrite = null;
+    }
+  }
+
   @override
   Future<void> configureSubtitleStyle({
     int? textColor,
@@ -4158,10 +4203,8 @@ class MediaKitPlayerBackend extends PlayerBackend
         fontWeight >= 700 ? 'yes' : 'no',
       );
     }
-    final verticalOffset = _lastVerticalOffset;
-    if (verticalOffset != null) {
-      final marginY = (verticalOffset * 720).round();
-      await _nativeSetProperty(native, 'sub-margin-y', marginY.toString());
+    if (_lastVerticalOffset != null) {
+      await _writeSubtitleMargin(native);
     }
     final fontFamily = _lastFontFamily;
     if (fontFamily != null) await _writeSubtitleFont(native, fontFamily);

@@ -3189,6 +3189,10 @@ void main() {
             prefKey: 'pref_player_transport_position',
           ),
         );
+      controller.tryValue(
+        'pref_player_transport_position',
+        PlayerTransportPosition.onScreen,
+      );
       await pumpPlayer(tester, controller);
       expect(controller.scene, SettingsPreviewScene.player);
       final previous = find.byIcon(Icons.skip_previous_rounded);
@@ -3216,9 +3220,15 @@ void main() {
         tester.getCenter(previous).dy,
         greaterThan(tester.getRect(find.byType(Slider)).bottom),
       );
+      expect(find.byIcon(Icons.favorite_border), findsNothing);
+      expect(find.byIcon(Icons.bookmark_outline_rounded), findsNothing);
+      expect(find.byIcon(Icons.people_outline_rounded), findsNothing);
+      expect(find.byIcon(Icons.fullscreen_rounded), findsOneWidget);
+      final play = find.byIcon(Icons.play_arrow_rounded);
+      final pause = find.byIcon(Icons.pause_rounded);
       expect(
-        tester.getCenter(previous).dx,
-        lessThan(tester.getCenter(find.byIcon(Icons.favorite_border)).dx),
+        tester.getCenter(play.evaluate().isEmpty ? pause : play).dx,
+        closeTo(tester.getCenter(find.byType(Slider)).dx, 1),
       );
       debugDefaultTargetPlatformOverride = null;
     });

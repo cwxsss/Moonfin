@@ -21,6 +21,8 @@ import 'package:moonfin/data/services/media_server_client_factory.dart';
 import 'package:moonfin/data/services/theme_music_service.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/platform/pip_service.dart';
+import 'package:moonfin/playback/hdr_output_controller.dart';
+import 'package:moonfin/playback/media_kit_player_backend.dart';
 import 'package:moonfin/playback/playback_lifecycle_handler.dart';
 import 'package:moonfin/preference/preference_constants.dart';
 import 'package:moonfin/preference/user_preferences.dart';
@@ -167,6 +169,24 @@ class _InParty extends SiloWatchPartyManager {
 class _Users extends Fake implements UserRepository {
   @override
   User? get currentUser => null;
+}
+
+class _InsetBackend extends Fake implements MediaKitPlayerBackend {
+  final insets = <double>[];
+  @override
+  final hdrOutput = HdrOutputController();
+  @override
+  final nativeRendererCycling = ValueNotifier(false);
+  @override
+  Null get videoController => null;
+  @override
+  Future<void> ensureNativeHdrForPresenter(Object presenter) async {}
+  @override
+  Future<void> releaseNativeHdrPresenter(Object presenter) async {}
+  @override
+  Future<void> setControlsSubtitleInset(double fraction) async {
+    insets.add(fraction);
+  }
 }
 
 class _Manager extends PlaybackManager {
@@ -1417,6 +1437,113 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('desktop keeps the compact transport centered even in a narrow window', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 810);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    manager.queueService.setQueue([
+      playlistEntry('movie', extra: {
+        'Chapters': [
+          {'Name': 'Opening', 'StartPositionTicks': 0},
+        ],
+      }),
+    ]);
+    await mountPlayer(tester);
+    final play = find.byIcon(Icons.play_arrow_rounded);
+    final slider = find.byType(Slider);
+    expect(tester.getCenter(play).dx, closeTo(720, 1));
+    expect(tester.getCenter(play).dy, greaterThan(tester.getRect(slider).bottom));
+    expect(find.byIcon(Icons.favorite_border), findsNothing);
+    expect(find.byIcon(Icons.bookmark_outline_rounded), findsNothing);
+    expect(find.byIcon(Icons.people_outline_rounded), findsNothing);
+    final fullscreen = find.byIcon(Icons.fullscreen_rounded);
+    expect(fullscreen, findsOneWidget);
+    expect(tester.getCenter(fullscreen).dy, lessThan(150));
+    expect(find.byIcon(Icons.more_horiz_rounded), findsNothing);
+    expect(find.byIcon(Icons.audiotrack_outlined), findsOneWidget);
+    tester.view.physicalSize = const Size(460, 360);
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(play).dx, closeTo(230, 1));
+    await tester.tap(find.byIcon(Icons.more_horiz_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('desktop ignores mouse jitter and holds controls over the bottom bar', (
+    tester,
+  ) async {
+    await playWithHideDelay(tester, 1000);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(250, 250));
+    await tester.pump(const Duration(milliseconds: 1500));
+    final slider = find.byType(Slider);
+    expect(slider, findsNothing);
+    await mouse.moveTo(const Offset(252, 251));
+    await tester.pump();
+    expect(slider, findsNothing);
+    await mouse.moveTo(const Offset(280, 251));
+    await tester.pump();
+    expect(slider, findsOneWidget);
+    await mouse.moveTo(tester.getCenter(slider));
+    await tester.pump(const Duration(seconds: 2));
+    expect(slider, findsOneWidget);
+    await mouse.moveTo(const Offset(280, 251));
+    await tester.pump(const Duration(seconds: 2));
+    expect(slider, findsNothing);
+    await mouse.removePointer();
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('desktop subtitle clearance follows the bar and resets on exit', (
+    tester,
+  ) async {
+    final backend = _InsetBackend();
+    GetIt.instance.registerSingleton<MediaKitPlayerBackend>(backend);
+    await playWithHideDelay(tester, 1000);
+    await tester.pumpAndSettle();
+    final raised = backend.insets.last;
+    expect(raised, greaterThan(0.1));
+    expect(raised, lessThan(0.5));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(backend.insets.last, 0);
+    await tester.tapAt(const Offset(250, 250));
+    await tester.pumpAndSettle();
+    expect(backend.insets.last, closeTo(raised, 0.01));
+    await tester.pumpWidget(const SizedBox());
+    expect(backend.insets.last, 0);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+  testWidgets('desktop wheel seek shows feedback without opening the controls', (
+    tester,
+  ) async {
+    await GetIt.instance<UserPreferences>().set(
+      UserPreferences.desktopScrollWheelAction,
+      DesktopScrollWheelAction.seek,
+    );
+    manager.state.setDuration(const Duration(minutes: 5));
+    await playWithHideDelay(tester, 1000);
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.sendEventToBinding(
+      const PointerScrollEvent(
+        position: Offset(200, 200),
+        scrollDelta: Offset(0, -120),
+      ),
+    );
+    await tester.pump();
+    expect(manager.seeks.single, greaterThan(Duration.zero));
+    expect(find.byIcon(Icons.fast_forward_rounded), findsOneWidget);
+    expect(find.byType(Slider), findsNothing);
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.byIcon(Icons.fast_forward_rounded), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   group('OSD lock', () {
     final unlockPill = find.text('Long press to unlock');

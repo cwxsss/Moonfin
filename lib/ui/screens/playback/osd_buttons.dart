@@ -43,9 +43,18 @@ enum OsdButton {
 
   final String id;
 
+  bool get removedFromDesktopBar =>
+      usesDesktopPlayerBar &&
+      const {
+        OsdButton.favorite,
+        OsdButton.chapters,
+        OsdButton.castAndCrew,
+        OsdButton.fullscreen,
+      }.contains(this);
+
   /// Whether this device can put the button on screen at all. A button that
   /// never gets drawn here isn't worth offering a switch for.
-  bool get isOffered => switch (this) {
+  bool get isOffered => !removedFromDesktopBar && switch (this) {
     OsdButton.castControls => false,
     OsdButton.cast => !PlatformDetection.isTV,
     OsdButton.volume => PlatformDetection.useDesktopUi,
@@ -161,10 +170,27 @@ String zoomModeLabel(AppLocalizations l10n, ZoomMode mode) => switch (mode) {
   ZoomMode.stretch => l10n.stretch,
 };
 
+bool get usesDesktopPlayerBar => PlatformDetection.useCompactPlayerBar;
+
+BoxDecoration osdEdgeGradient({required bool top}) => BoxDecoration(
+  gradient: LinearGradient(
+    begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+    end: top ? Alignment.bottomCenter : Alignment.topCenter,
+    colors: [
+      usesDesktopPlayerBar ? const Color(0xAD000000) : Colors.black87,
+      Colors.transparent,
+    ],
+  ),
+);
+
 /// The size of the buttons along the bottom of the controls, a docked
 /// transport's included, before the UI scale.
 ({double icon, double extent}) osdRowButtonSize({required bool landscape}) =>
-    landscape ? (icon: 28.0, extent: 56.0) : (icon: 24.0, extent: 48.0);
+    usesDesktopPlayerBar
+    ? (icon: 23.0, extent: 44.0)
+    : landscape
+    ? (icon: 28.0, extent: 56.0)
+    : (icon: 24.0, extent: 48.0);
 
 enum OsdTransportButton { previous, seekBack, playPause, seekForward, next }
 
@@ -173,8 +199,8 @@ typedef OsdTransportBuilder =
 
 /// Shared by the Flutter player and its settings preview.
 Widget osdAboveSeekbarTransport(double scale, OsdTransportBuilder build) {
-  return Transform.translate(
-    offset: const Offset(0, 20),
+  final transport = Transform.translate(
+    offset: usesDesktopPlayerBar ? Offset.zero : const Offset(0, 20),
     child: Center(
       child: Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.space2xs),
@@ -195,6 +221,9 @@ Widget osdAboveSeekbarTransport(double scale, OsdTransportBuilder build) {
       ),
     ),
   );
+  return usesDesktopPlayerBar
+      ? FittedBox(fit: BoxFit.scaleDown, child: transport)
+      : transport;
 }
 
 /// The native Apple player still centers its transport in the picture.
@@ -229,10 +258,12 @@ Widget osdDockedTransport({
   required OsdTransportBuilder build,
 }) {
   final size = osdRowButtonSize(landscape: landscape);
-  Widget button(OsdTransportButton button) =>
-      build(button, size.icon * scale, size.extent * scale);
+  Widget button(OsdTransportButton button) {
+    final primary = usesDesktopPlayerBar && button == OsdTransportButton.playPause;
+    return build(button, (primary ? 32 : size.icon) * scale, size.extent * scale);
+  }
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: EdgeInsets.symmetric(vertical: usesDesktopPlayerBar ? 0 : 8),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.start,
@@ -257,7 +288,17 @@ Widget osdButtonRow({
   required List<Widget> buttons,
   required double extent,
   required bool landscape,
+  Widget? desktopTransport,
+  ValueChanged<bool>? onMoreChanged,
 }) {
+  if (usesDesktopPlayerBar) {
+    return _DesktopButtonRow(
+      buttons: buttons,
+      extent: extent,
+      transport: desktopTransport,
+      onMoreChanged: onMoreChanged,
+    );
+  }
   final estimatedWidth = buttons.length * (extent + 8);
   return LayoutBuilder(
     builder: (context, constraints) {
@@ -290,6 +331,92 @@ Widget osdButtonRow({
       );
     },
   );
+}
+
+/// Equal space on either side keeps play at the center even when optional
+/// controls appear or disappear (for example when casting).
+class _DesktopButtonRow extends StatelessWidget {
+  const _DesktopButtonRow({
+    required this.buttons,
+    required this.extent,
+    required this.transport,
+    required this.onMoreChanged,
+  });
+
+  final List<Widget> buttons;
+  final double extent;
+  final Widget? transport;
+  final ValueChanged<bool>? onMoreChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (buttons.isEmpty && transport == null) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final docked = transport != null;
+        final slot = extent + 4;
+        // osdDockedTransport has five buttons and four gaps (4, 8, 8, 4).
+        final centerWidth = docked ? 5 * extent + 24 + 16 : 0.0;
+        final slots = ((width - centerWidth) / slot).floor();
+        final capacity = docked ? (slots ~/ 2) * 2 : slots;
+        final overflow = buttons.length > capacity;
+        final visible = overflow ? (capacity - 1).clamp(0, buttons.length) : buttons.length;
+        final items = [
+          ...buttons.take(visible),
+          if (overflow && buttons.isNotEmpty)
+            MenuAnchor(
+              onOpen: () => onMoreChanged?.call(true),
+              onClose: () => onMoreChanged?.call(false),
+              style: const MenuStyle(
+                backgroundColor: WidgetStatePropertyAll(Colors.black87),
+              ),
+              menuChildren: [
+                SizedBox(
+                  width: (slot * 4).clamp(0.0, width),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    children: buttons.skip(visible).toList(),
+                  ),
+                ),
+              ],
+              builder: (context, controller, _) => IconButton(
+                tooltip: AppLocalizations.of(context).more,
+                icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
+                onPressed: () => controller.isOpen
+                    ? controller.close()
+                    : controller.open(),
+              ),
+            ),
+        ];
+        final split = docked ? items.length ~/ 2 : 0;
+        Widget group(Iterable<Widget> controls) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final control in controls)
+              SizedBox(width: slot, height: extent, child: Center(child: control)),
+          ],
+        );
+        return Center(
+          heightFactor: 1,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (docked) ...[
+                  if (items.length.isOdd) SizedBox(width: slot),
+                  group(items.take(split)),
+                  SizedBox(width: centerWidth, child: Center(child: transport)),
+                ],
+                group(items.skip(split)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// The seek bar's look. A TV whitens the thumb while the bar has focus.

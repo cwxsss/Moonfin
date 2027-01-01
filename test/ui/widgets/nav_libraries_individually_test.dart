@@ -240,4 +240,38 @@ void main() {
     expect(_movies, findsOneWidget);
     expect(_shows, findsOneWidget);
   });
+
+  testWidgets(
+    'the collapsed desktop library menu expands with icons and labels',
+    (tester) async {
+      await GetIt.instance<UserPreferences>().set(
+        UserPreferences.showLibrariesIndividually,
+        false,
+      );
+      await tester.pumpWidget(_host(const LeftSidebar()));
+      await tester.pumpAndSettle();
+
+      // The rail starts collapsed. Tapping the library parent must expand the
+      // rail before opening its children, so no blank child rows are shown.
+      final menu = find.byKey(const ValueKey('sidebar-libraries'));
+      expect(menu, findsOneWidget);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+
+      expect(LeftSidebar.isExpandedNotifier.value, isTrue);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.text('Shows'), findsOneWidget);
+      expect(find.byIcon(Icons.movie_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.tv_rounded), findsOneWidget);
+
+      // Tapping the parent again collapses only the child list and keeps the
+      // expanded rail usable for the next navigation action.
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('Movies'), findsNothing);
+      expect(find.text('Shows'), findsNothing);
+      expect(LeftSidebar.isExpandedNotifier.value, isTrue);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
+  );
 }

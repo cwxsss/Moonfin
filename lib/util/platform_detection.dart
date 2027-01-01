@@ -422,6 +422,8 @@ class PlatformDetection {
   /// Whether to use a 10-foot (lean-back) UI optimized for remote control.
   static bool get useLeanbackUi => isTV;
   static bool get useDesktopUi => !_hasMobileFormFactor && !isTV;
+  // The native Apple player and browser have separate fullscreen controls.
+  static bool get useCompactPlayerBar => useDesktopUi && (isWindows || isLinux);
   static bool get useMobileUi => _hasMobileFormFactor && !isTV;
 
   /// The form factor a synced profile or a theme's scope names: `tv`,

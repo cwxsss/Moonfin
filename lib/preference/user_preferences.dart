@@ -3398,7 +3398,17 @@ class UserPreferences extends ChangeNotifier {
   );
 
   /// A phone and a desktop can each want their own, so it isn't synced.
-  static final playerTransportPosition = EnumPreference(
+  static EnumPreference<PlayerTransportPosition> get playerTransportPosition =>
+      PlatformDetection.useCompactPlayerBar
+      ? _desktopTransportPosition
+      : _standardTransportPosition;
+
+  static final _desktopTransportPosition = EnumPreference(
+    key: 'pref_player_transport_position',
+    defaultValue: PlayerTransportPosition.docked,
+    values: PlayerTransportPosition.values,
+  );
+  static final _standardTransportPosition = EnumPreference(
     key: 'pref_player_transport_position',
     defaultValue: PlayerTransportPosition.onScreen,
     values: PlayerTransportPosition.values,

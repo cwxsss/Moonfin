@@ -19536,6 +19536,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Favorite Songs';
+
+  @override
+  String seerrReleasedDecade(int year) {
+    return '$year 年代';
+  }
+
+  @override
+  String seerrReleasedBefore(int year) {
+    return '早于 $year 年';
+  }
+
+  @override
+  String seerrMinimumValue(int value) {
+    return '$value+';
+  }
+
+  @override
+  String seerrRuntimeUnder(String duration) {
+    return '少于 $duration';
+  }
+
+  @override
+  String seerrRuntimeBetween(String from, String to) {
+    return '$from 至 $to';
+  }
+
+  @override
+  String seerrRuntimeOver(String duration) {
+    return '超过 $duration';
+  }
+
+  @override
+  String get settingsHide => '隐藏设置';
+
+  @override
+  String get settingsShow => '显示设置';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).

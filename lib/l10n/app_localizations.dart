@@ -34915,6 +34915,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favorite Songs'**
   String get favoriteSongsRow;
+
+  /// Release window filter in the Seerr browse dialog. A decade named by its first year, such as 2010s.
+  ///
+  /// In en, this message translates to:
+  /// **'{year}s'**
+  String seerrReleasedDecade(int year);
+
+  /// Release window filter in the Seerr browse dialog. Everything released before this year.
+  ///
+  /// In en, this message translates to:
+  /// **'Before {year}'**
+  String seerrReleasedBefore(int year);
+
+  /// Minimum rating and minimum votes filters in the Seerr browse dialog. This number or more, such as 7+ or 500+.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}+'**
+  String seerrMinimumValue(int value);
+
+  /// Runtime filter in the Seerr browse dialog. Shorter than a duration such as 30m.
+  ///
+  /// In en, this message translates to:
+  /// **'Under {duration}'**
+  String seerrRuntimeUnder(String duration);
+
+  /// Runtime filter in the Seerr browse dialog. Between two durations, such as 30m to 1h.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String seerrRuntimeBetween(String from, String to);
+
+  /// Runtime filter in the Seerr browse dialog. Longer than a duration such as 2h.
+  ///
+  /// In en, this message translates to:
+  /// **'Over {duration}'**
+  String seerrRuntimeOver(String duration);
+
+  /// Button that clears the settings away so the live preview fills the screen
+  ///
+  /// In en, this message translates to:
+  /// **'Hide settings'**
+  String get settingsHide;
+
+  /// Button that brings the settings back over the live preview
+  ///
+  /// In en, this message translates to:
+  /// **'Show settings'**
+  String get settingsShow;
 }
 
 class _AppLocalizationsDelegate

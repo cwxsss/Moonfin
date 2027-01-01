@@ -184,7 +184,8 @@ class VideoPlayerScreen extends StatefulWidget {
 }
 
 class _VideoPlayerScreenState extends State<VideoPlayerScreen>
-    with WidgetsBindingObserver, WindowListener, ImmersiveSystemUi, HingeAware {
+    with WidgetsBindingObserver, WindowListener, ImmersiveSystemUi, HingeAware,
+        SingleTickerProviderStateMixin {
   /// How long away counts as having moved on rather than stepped out.
   static const _staleSuspendExit = Duration(minutes: 30);
   static const _temporarySpeed = 2.0;
@@ -344,6 +345,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   bool _controlsVisible = true;
+  Offset? _hoverOrigin;
+  bool _overBottomBar = false;
+  bool _moreMenuOpen = false;
+  MediaKitPlayerBackend? _insetBackend;
+  double _controlsInsetTarget = 0;
+  AnimationController? _controlsInset;
   bool _subtitleDelayOpen = false;
   Timer? _hideTimer;
   bool _displayPlaying = false;
@@ -1185,6 +1192,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   @override
   void dispose() {
+    _controlsInset?.dispose();
+    unawaited(_insetBackend?.setControlsSubtitleInset(0));
     if (kIsWeb) unawaited(BrowserContextMenu.enableContextMenu());
     _closeQueuePanel();
     _cancelPopAfterBackKeyUp?.call();
@@ -3053,7 +3062,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (pauseAsked) {
       if (_displayPlaying && mounted) {
         setState(() => _displayPlaying = false);
-        _clearControlsForPausedDescription();
+        if (usesDesktopPlayerBar && !_isSeeking && !_routeCovered) {
+          _showControls();
+        } else {
+          _clearControlsForPausedDescription();
+        }
       }
       return;
     }
@@ -3092,6 +3105,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _scheduleHide({Duration? delay}) {
     _hideTimer?.cancel();
+    if (_overBottomBar || _moreMenuOpen) return;
     final hideDelay = delay ?? _prefs.resolveControlsHideDelay();
     _hideTimer = Timer(hideDelay, () {
       if (!mounted) return;
@@ -3102,8 +3116,45 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         return;
       }
       if (!_state.isPlaying && !_hasPausedDescriptionCard) return;
+      _hoverOrigin = null;
       setState(() => _controlsVisible = false);
     });
+  }
+
+  void _onPlayerHover(PointerHoverEvent event) {
+    if (_isHoverControlsSuppressed()) return;
+    if (_isCurrentPreroll && _cinemaSkip.eligible) {
+      if (_cinemaSkipDismissedGeneration != _cinemaSkip.generation) {
+        _cinemaSkip.reveal();
+      }
+      return;
+    }
+    if (usesDesktopPlayerBar) {
+      // Measure net displacement, including the first mouse event. Small
+      // back-and-forth movements must not keep restarting the hide timer.
+      final origin = _hoverOrigin ??= event.localPosition - event.localDelta;
+      final height = context.size?.height ?? 0;
+      final bottom = height - (_controlsVisible ? _bottomOverlayHeight ?? 0 : 24);
+      final atBottom = height > 0 && event.localPosition.dy >= bottom;
+      final changed = _overBottomBar != atBottom;
+      _overBottomBar = atBottom;
+      if (!atBottom && !changed &&
+          (event.localPosition - origin).distanceSquared < 36) {
+        return;
+      }
+      _hoverOrigin = event.localPosition;
+    }
+    if (_controlsVisible) {
+      _scheduleHide();
+    } else {
+      _showControls();
+    }
+  }
+
+  void _onPlayerExit(PointerExitEvent event) {
+    _hoverOrigin = null;
+    _overBottomBar = false;
+    if (_controlsVisible && !_isSeeking) _scheduleHide();
   }
 
   bool get _kidsMode => _prefs.get(UserPreferences.kidsModeEnabled);
@@ -4132,12 +4183,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           unawaited(_manager.previous());
           return KeyEventResult.handled;
         case LogicalKeyboardKey.mediaFastForward:
-          _seekRelative(_prefs.get(UserPreferences.skipForwardLength));
-          _showControls(focusSeekbar: PlatformDetection.isTV);
+          _skipFromShortcut(_prefs.get(UserPreferences.skipForwardLength));
           return KeyEventResult.handled;
         case LogicalKeyboardKey.mediaRewind:
-          _seekRelative(-_prefs.get(UserPreferences.skipBackLength));
-          _showControls(focusSeekbar: PlatformDetection.isTV);
+          _skipFromShortcut(-_prefs.get(UserPreferences.skipBackLength));
           return KeyEventResult.handled;
         case LogicalKeyboardKey.closedCaptionToggle:
           // A short press toggles on release, holding opens the picker.
@@ -4208,12 +4257,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         if (event is! KeyRepeatEvent) _skipCurrentSegment();
         return KeyEventResult.handled;
       case PlayerAction.skipForward:
-        _seekRelative(_prefs.get(UserPreferences.skipForwardLength));
-        _showControls(focusSeekbar: PlatformDetection.isTV);
+        _skipFromShortcut(_prefs.get(UserPreferences.skipForwardLength));
         return KeyEventResult.handled;
       case PlayerAction.skipBack:
-        _seekRelative(-_prefs.get(UserPreferences.skipBackLength));
-        _showControls(focusSeekbar: PlatformDetection.isTV);
+        _skipFromShortcut(-_prefs.get(UserPreferences.skipBackLength));
         return KeyEventResult.handled;
       case PlayerAction.seekBack:
         _keyboardSeek(
@@ -4233,11 +4280,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         return KeyEventResult.handled;
       case PlayerAction.volumeUp:
         _changeVolumeBy(0.05);
-        _showControls();
+        if (!usesDesktopPlayerBar) _showControls();
         return KeyEventResult.handled;
       case PlayerAction.volumeDown:
         _changeVolumeBy(-0.05);
-        _showControls();
+        if (!usesDesktopPlayerBar) _showControls();
         return KeyEventResult.handled;
       case PlayerAction.toggleFullscreen:
         if (PlatformDetection.useDesktopUi) {
@@ -4309,6 +4356,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // Kids Mode turns the surface gestures off, since a small child would only
     // set them off by accident.
     final kidsMode = _kidsMode;
+    final controlsUp = _controlsVisible && !_isOsdLocked && !hideOsdForPreroll;
+    if (controlsUp || _insetBackend != null || _overBottomBar || _moreMenuOpen) {
+      _scheduleOverlayMeasurement();
+    }
     // Volume and brightness ride on the vertical swipe, which is easy to brush
     // by accident when a phone changes hands, so it turns off on its own
     // rather than by locking the whole OSD.
@@ -4404,21 +4455,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                         !_isCinemaSkipVisible
                     ? SystemMouseCursors.none
                     : SystemMouseCursors.basic,
-                onHover: (_) {
-                  if (PlatformDetection.useDesktopUi) {
-                    if (_isHoverControlsSuppressed()) return;
-                    if (_isCurrentPreroll && _cinemaSkip.eligible) {
-                      if (_cinemaSkipDismissedGeneration !=
-                          _cinemaSkip.generation) {
-                        _cinemaSkip.reveal();
-                      }
-                    } else if (_controlsVisible) {
-                      _scheduleHide();
-                    } else {
-                      _showControls();
-                    }
-                  }
-                },
+                onHover: PlatformDetection.useDesktopUi ? _onPlayerHover : null,
+                onExit: usesDesktopPlayerBar ? _onPlayerExit : null,
                 // Everything this screen draws is mirrored into the layered
                 // window, not just the chrome - the OSDs, next-up,
                 // skip-segment and the locked overlay are siblings below.
@@ -4463,9 +4501,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                           child: ColoredBox(color: Colors.black),
                         ),
                       _buildPausedDescriptionOverlay(),
-                      if (_controlsVisible &&
-                          !_isOsdLocked &&
-                          !hideOsdForPreroll)
+                      if (controlsUp)
                         // Hidden rather than removed while the subtitle delay
                         // is open, so closing it can hand focus back to the
                         // button that opened it.
@@ -4479,13 +4515,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                               maintainFocusability: true,
                               child: Stack(
                                 children: [
-                                  const Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: ColoredBox(
-                                        color: Color(0x4D000000),
+                                  if (!usesDesktopPlayerBar || kidsMode)
+                                    const Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: ColoredBox(
+                                          color: Color(0x4D000000),
+                                        ),
                                       ),
                                     ),
-                                  ),
                                   // The chrome stays in the tree while mpv owns
                                   // its own window: both native windows are
                                   // WS_EX_TRANSPARENT, so these widgets are still
@@ -5166,6 +5203,31 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     return null;
   }
 
+  void _setControlsInset(MediaKitPlayerBackend? backend, double fraction) {
+    if (_insetBackend == null && backend == null) return;
+    final animation = _controlsInset ??= (AnimationController(vsync: this)
+      ..addListener(() {
+        unawaited(_insetBackend?.setControlsSubtitleInset(_controlsInset!.value));
+      }));
+    if (backend != null && _insetBackend != backend) {
+      unawaited(_insetBackend?.setControlsSubtitleInset(0));
+      _insetBackend = backend;
+      _controlsInsetTarget = 0;
+      animation.value = 0;
+    }
+    if (fraction == _controlsInsetTarget) return;
+    _controlsInsetTarget = fraction;
+    animation.animateTo(
+      fraction,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOut,
+    ).whenCompleteOrCancel(() {
+      if (mounted && _controlsInsetTarget == 0 && animation.value == 0) {
+        _insetBackend = null;
+      }
+    });
+  }
+
   void _scheduleOverlayMeasurement() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -5177,6 +5239,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       final newBottom = bottomBox?.hasSize == true
           ? bottomBox!.size.height
           : null;
+      final height = context.size?.height ?? 0;
+      if (newBottom == null || _subtitleDelayOpen) {
+        _overBottomBar = false;
+        _moreMenuOpen = false;
+      }
+      if (usesDesktopPlayerBar && !_kidsMode && !_subtitleDelayOpen &&
+          height > 0 && newBottom != null && !_castOwnsTransport) {
+        _setControlsInset(
+          _activeMediaKitBackend ?? _backend,
+          ((newBottom + 10) / height).clamp(0.0, 0.5),
+        );
+      } else if (_insetBackend != null) {
+        _setControlsInset(null, 0);
+      }
       if ((newTop != null && newTop != _topOverlayHeight) ||
           (newBottom != null && newBottom != _bottomOverlayHeight)) {
         setState(() {
@@ -5230,7 +5306,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _buildTopOverlay(BuildContext context) {
-    _scheduleOverlayMeasurement();
     final l10n = AppLocalizations.of(context);
     final padding = MediaQuery.of(context).padding;
     // Apple TV reports its overscan margins as side insets, so a TV keeps the
@@ -5248,13 +5323,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           right: math.max(AppSpacing.spaceLg, sides.right),
           bottom: AppSpacing.spaceMd,
         ),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.black87, Colors.transparent],
-          ),
-        ),
+        decoration: osdEdgeGradient(top: true),
         child: Row(
           children: [
             if (!PlatformDetection.useLeanbackUi && !PlatformDetection.isTV)
@@ -5546,13 +5615,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             padding: sidePadding.copyWith(
               bottom: padding.bottom + AppSpacing.spaceSm,
             ),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [Colors.black87, Colors.transparent],
-              ),
-            ),
+            decoration: osdEdgeGradient(top: false),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -6140,6 +6203,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// The transport leads the bottom row the way it does on TV. A phone held
   /// upright hasn't the width for both, so there it sits on its own line.
   Widget _buildDockedControlsRow() {
+    if (usesDesktopPlayerBar) {
+      return _buildSecondaryControlsRow(desktopTransport: _buildDockedTransportRow());
+    }
     if (PlatformDetection.useMobileUi &&
         MediaQuery.of(context).orientation == Orientation.portrait) {
       return Column(
@@ -6298,7 +6364,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     child: button.child,
   );
 
-  Widget _buildSecondaryControlsRow() {
+  Widget _buildSecondaryControlsRow({Widget? desktopTransport}) {
     return ValueListenableBuilder<CastTargetKind?>(
       valueListenable: _castService.activeKindNotifier,
       builder: (context, _, _) {
@@ -6321,7 +6387,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             ? Icons.subtitles_rounded
             : Icons.subtitles_outlined;
         final hidden = osdButtonLayout.hidden(_prefs);
-        bool shows(OsdButton button) => !hidden.contains(button.id);
+        bool shows(OsdButton button) =>
+            !button.removedFromDesktopBar && !hidden.contains(button.id);
 
         final isLandscape =
             MediaQuery.of(context).orientation == Orientation.landscape;
@@ -6581,6 +6648,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           buttons: orderedSecondaryButtons,
           extent: secondaryExtent,
           landscape: isLandscape,
+          desktopTransport: desktopTransport,
+          onMoreChanged: (open) {
+            _moreMenuOpen = open;
+            if (mounted && _controlsVisible) _scheduleHide();
+          },
         );
 
         if (PlatformDetection.isTV) {
@@ -6737,6 +6809,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       final current = _remoteVolume ?? 1.0;
       final next = (current + delta).clamp(0.0, 1.0);
       await _setRemoteVolume(next);
+      if (mounted && usesDesktopPlayerBar) _showVolumeIndicator();
       return;
     }
 
@@ -6771,6 +6844,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final next = (_playerVolume + (delta * 100.0)).clamp(0.0, maxPlayerVolume);
     _playerVolume = next;
     await backend.setVolume(next);
+    if (!mounted) return;
     _persistPlayerVolume();
     _reportVolumeToManager();
     _showVolumeIndicator();
@@ -6820,12 +6894,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         return;
       case DesktopScrollWheelAction.volume:
         unawaited(_changeVolumeBy(scrollingUp ? 0.05 : -0.05));
-        _showControls();
+        if (!usesDesktopPlayerBar) _showControls();
       case DesktopScrollWheelAction.seek:
         final step = scrollingUp
             ? _prefs.get(UserPreferences.skipForwardLength)
             : _prefs.get(UserPreferences.skipBackLength);
-        _seekRelative(scrollingUp ? step : -step);
+        final ms = scrollingUp ? step : -step;
+        if (usesDesktopPlayerBar) {
+          _keyboardSeek(ms);
+        } else {
+          _seekRelative(ms);
+        }
     }
   }
 
@@ -7218,6 +7297,15 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _skipWithIndicator(forward ? ms : -ms);
   }
 
+  void _skipFromShortcut(int ms) {
+    if (usesDesktopPlayerBar) {
+      _keyboardSeek(ms);
+    } else {
+      _seekRelative(ms);
+      _showControls(focusSeekbar: PlatformDetection.isTV);
+    }
+  }
+
   // A seek with the controls hidden keeps them hidden and only shows how far
   // it went, so the picture stays in view.
   void _keyboardSeek(int ms) {
@@ -7380,7 +7468,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _buildVolumeOverlay() {
-    final displayVolume = _useSystemVolume
+    final displayVolume = usesDesktopPlayerBar && _castService.activeKind != null
+        ? _remoteVolume ?? 1.0
+        : _useSystemVolume
         ? _systemVolume
         : _playerVolume / 100.0;
     final usingMedia3Boost =
@@ -7746,7 +7836,6 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   }
 
   Widget _buildKidsControls() {
-    _scheduleOverlayMeasurement();
     final item = _queue.currentItem;
     final logoUrl = item == null ? null : _logoUrlForQueueItem(item);
     final episodeName = item is AggregatedItem && item.seriesName != null
