@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag Name (e.g. v3.2.3)'
+        description: 'Release Tag Name (e.g. v3.2.4)'
         required: false
-        default: 'v3.2.3'
+        default: 'v3.2.4'
 
 permissions:
   contents: write
@@ -69,17 +69,19 @@ jobs:
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.3') }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.4') }}
           files: "*Windows*_v*.exe"
-          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.3') }}
+          name: 小褚播放器 (xcplay) Windows Release ${{ github.ref_type == 'tag' && github.ref_name || (github.event.inputs.tag_name || 'v3.2.4') }}
           body: |
             ### Windows x64 更新内容
 
-            - **侧边栏导航** · 用方向键进入侧边栏时自动展开并聚焦首页。焦点移到头像后，鼠标移出侧边栏也能保留键盘焦点。
-            - **播放按钮** · 设置说明和预览与实际播放界面一致，可选择将播放按钮放在进度条上方，或停靠在底部栏。
-            - **评分图标** · 修复 Windows 路径分隔符导致 IMDb 等评分图标宽高比识别错误的问题。
+            - **媒体库** · 点击收起的侧栏时自动展开媒体库，显示分类图标和名称，长名称可悬停查看。
+            - **播放控制** · 播放键默认停靠在底部正中，窄窗口可从“更多”打开其他操作。底栏移除收藏、章节、演职人员和全屏按钮，仍可通过顶栏、双击或 F11 切换全屏。
+            - **画面与字幕** · 控件出现时只在上下边缘加渐变，普通文字字幕自动上移，控件隐藏后恢复原位置。
+            - **鼠标操作** · 忽略轻微抖动，鼠标停在底栏时保持显示。隐藏状态下滚轮调音量或快进快退只显示短提示。
+            - **Seerr** · 修复完整网址的海报无法显示的问题，补充简体中文筛选文案。
 
-            保留现有中文品牌、侧边栏悬停设置、全屏恢复和配置备份功能。
+            已手动选择“进度条上方”的用户会保留原设置，可在“播放器按钮”中切换到“停靠”。嵌入画面的硬字幕无法单独移动。
           draft: false
           prerelease: false
         env:
